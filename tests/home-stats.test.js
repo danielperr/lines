@@ -1,32 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { catchUp, nextDeadline } from '../src/home-stats.js';
+import { catchUp, upcomingDeadlines } from '../src/home-stats.js';
 
 const course = (id, overrides = {}) => ({ id, name: id.toUpperCase(), lectures: null, nextMilestone: null, ...overrides });
 const milestone = (title, date, daysTo) => ({ id: title, kind: 'exam', title, date, daysTo });
 const lectures = (behind, hoursPerLecture = 1.5) => ({ total: 10, released: 4, watched: 4 - behind, behind, hoursBehind: behind * hoursPerLecture });
-
-test('nextDeadline picks the soonest milestone across courses', () => {
-  const result = nextDeadline([
-    course('a', { nextMilestone: milestone('Final', '2026-12-20', 24) }),
-    course('b', { nextMilestone: milestone('Quiz', '2026-12-03', 7) }),
-    course('c'),
-  ]);
-  assert.deepEqual(result, { courseId: 'b', courseName: 'B', title: 'Quiz', date: '2026-12-03', daysTo: 7 });
-});
-
-test('nextDeadline breaks a same-day tie by course name', () => {
-  const result = nextDeadline([
-    course('z', { nextMilestone: milestone('HW', '2026-12-03', 7) }),
-    course('m', { nextMilestone: milestone('Lab', '2026-12-03', 7) }),
-  ]);
-  assert.equal(result.courseId, 'm');
-});
-
-test('nextDeadline is null when no course has a milestone ahead', () => {
-  assert.equal(nextDeadline([course('a'), course('b')]), null);
-  assert.equal(nextDeadline([]), null);
-});
 
 test('catchUp totals released, unwatched lectures and their hours', () => {
   const result = catchUp([
@@ -43,4 +21,26 @@ test('catchUp reports zero when every course is caught up', () => {
 
 test('catchUp is null when no course has lectures', () => {
   assert.equal(catchUp([course('a'), course('b')]), null);
+});
+
+test('upcomingDeadlines lists every milestone across courses, soonest first', () => {
+  const result = upcomingDeadlines([
+    course('a', { upcomingMilestones: [milestone('Quiz', '2026-12-03', 7), milestone('Final', '2026-12-20', 24)] }),
+    course('b', { upcomingMilestones: [milestone('HW', '2026-12-10', 14)] }),
+    course('c'),
+  ]);
+  assert.deepEqual(result.map((d) => [d.courseId, d.title]), [['a', 'Quiz'], ['b', 'HW'], ['a', 'Final']]);
+  assert.deepEqual(result[1], { courseId: 'b', courseName: 'B', title: 'HW', date: '2026-12-10', daysTo: 14 });
+});
+
+test('upcomingDeadlines breaks a same-day tie by course name, then title', () => {
+  const result = upcomingDeadlines([
+    course('z', { upcomingMilestones: [milestone('HW', '2026-12-03', 7)] }),
+    course('m', { upcomingMilestones: [milestone('Lab', '2026-12-03', 7), milestone('Essay', '2026-12-03', 7)] }),
+  ]);
+  assert.deepEqual(result.map((d) => d.title), ['Essay', 'Lab', 'HW']);
+});
+
+test('upcomingDeadlines is empty when nothing is ahead', () => {
+  assert.deepEqual(upcomingDeadlines([course('a')]), []);
 });

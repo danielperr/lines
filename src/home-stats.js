@@ -1,16 +1,16 @@
 // Figures for the stat tiles at the top of the home screen, built from the
 // planner's courses. Pure — dates stay ISO and are formatted by the view.
 
-const byDateThenName = (a, b) => a.nextMilestone.date.localeCompare(b.nextMilestone.date)
-  || a.name.localeCompare(b.name);
+const byDeadline = (a, b) => a.date.localeCompare(b.date)
+  || a.courseName.localeCompare(b.courseName)
+  || a.title.localeCompare(b.title);
 
-/** The soonest upcoming milestone across all courses, or null when none is ahead. */
-export const nextDeadline = (courses) => {
-  const [first] = courses.filter((c) => c.nextMilestone).sort(byDateThenName);
-  if (!first) return null;
-  const { title, date, daysTo } = first.nextMilestone;
-  return { courseId: first.id, courseName: first.name, title, date, daysTo };
-};
+/** Every upcoming milestone across all courses, soonest first. Empty when none is ahead. */
+export const upcomingDeadlines = (courses) => courses
+  .flatMap((c) => (c.upcomingMilestones ?? []).map(({ title, date, daysTo }) => ({
+    courseId: c.id, courseName: c.name, title, date, daysTo,
+  })))
+  .sort(byDeadline);
 
 /**
  * Lectures already out but not yet watched, summed over every course with a

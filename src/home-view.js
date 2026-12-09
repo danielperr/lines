@@ -2,7 +2,7 @@
 // course list as tinted cards. Colors come in as a course id → key map.
 import { h, formatDate, formatHours, formatRelativeDays } from './dom.js';
 import { courseRow, homeStatus, todayCards, todaySummary } from './home-model.js';
-import { catchUp, nextDeadline } from './home-stats.js';
+import { catchUp, upcomingDeadlines } from './home-stats.js';
 import { progressBar } from './view-parts.js';
 import { COLOR_KEYS } from './course/color.js';
 import { celebrate, celebrationSpot } from './celebrate.js';
@@ -26,14 +26,37 @@ const statTile = ({ label, value, detail, color, status }) => h('div', {
   h('span', { class: 'stat-value' }, value),
   h('span', { class: 'stat-detail' }, detail));
 
-const deadlineTile = (deadline, colors) => (deadline
-  ? statTile({
-    label: 'Next deadline',
-    value: deadline.title,
-    detail: `${deadline.courseName} · ${formatDate(deadline.date)} (${formatRelativeDays(deadline.daysTo)})`,
-    color: colors.get(deadline.courseId),
-  })
-  : statTile({ label: 'Next deadline', value: 'None ahead', detail: 'No exams or assignments left' }));
+// The upcoming list's open/closed state survives redraws and reloads.
+const UPCOMING_OPEN_KEY = 'home.upcomingOpen';
+const readUpcomingOpen = () => { try { return localStorage.getItem(UPCOMING_OPEN_KEY) === '1'; } catch { return false; } };
+const saveUpcomingOpen = (open) => { try { localStorage.setItem(UPCOMING_OPEN_KEY, open ? '1' : '0'); } catch { /* private mode */ } };
+
+const deadlineRow = (deadline, colors) => h('li', { class: 'upcoming-row', dataset: { color: colors.get(deadline.courseId) } },
+  h('span', { class: 'course-dot', 'aria-hidden': 'true' }),
+  h('span', { class: 'upcoming-text' },
+    h('span', { class: 'upcoming-title' }, deadline.title),
+    h('span', { class: 'upcoming-course' }, deadline.courseName)),
+  h('span', { class: 'upcoming-when' }, `${formatDate(deadline.date)} (${formatRelativeDays(deadline.daysTo)})`));
+
+// Full-width card: the soonest deadline always shows; the rest fold under a toggle.
+const upcomingSection = (courses, colors) => {
+  const [first, ...rest] = upcomingDeadlines(courses);
+  if (!first) {
+    return h('section', { class: 'upcoming', 'aria-label': 'Upcoming deadlines' },
+      h('span', { class: 'stat-label' }, 'Upcoming'),
+      h('p', { class: 'upcoming-empty muted' }, 'No exams or assignments left'));
+  }
+  return h('section', { class: 'upcoming', 'aria-label': 'Upcoming deadlines' },
+    h('span', { class: 'stat-label' }, 'Upcoming'),
+    h('ul', { class: 'upcoming-list' }, deadlineRow(first, colors)),
+    rest.length ? h('details', {
+      class: 'upcoming-more',
+      open: readUpcomingOpen(),
+      onToggle: (e) => saveUpcomingOpen(e.currentTarget.open),
+    },
+      h('summary', {}, `${rest.length} more`),
+      h('ul', { class: 'upcoming-list' }, rest.map((d) => deadlineRow(d, colors)))) : null);
+};
 
 const catchUpTile = (backlog) => (backlog.lectures > 0
   ? statTile({
@@ -44,12 +67,10 @@ const catchUpTile = (backlog) => (backlog.lectures > 0
   })
   : statTile({ label: 'To catch up', value: 'Caught up', detail: 'Every lecture out is watched', status: 'ok' }));
 
-// Two tiles under the summary: the soonest deadline and the lecture backlog.
-const statsRow = (courses, colors) => {
+// The lecture backlog tile under the upcoming deadlines; absent with no lectures.
+const statsRow = (courses) => {
   const backlog = catchUp(courses);
-  return h('div', { class: 'stats' },
-    deadlineTile(nextDeadline(courses), colors),
-    backlog ? catchUpTile(backlog) : null);
+  return backlog ? h('div', { class: 'stats' }, catchUpTile(backlog)) : null;
 };
 
 // Positions are read before the task redraws the screen; the effect plays after.
@@ -141,9 +162,10 @@ export const renderHome = (root, { plan, colors, weeklyHours, actions }) => {
     ? [welcome(actions.addCourse, actions.importBackup)]
     : [
       summaryBar(plan, weeklyHours, actions.settings),
-      statsRow(plan.courses, colors),
+      upcomingSection(plan.courses, colors),
+      statsRow(plan.courses),
       todaySection(plan.today, colors, actions.task),
       coursesSection(plan.courses, colors, actions.addCourse, actions.openCourse),
     ];
-  root.replaceChildren(...sections);
+  root.replaceChildren(...sections.filter(Boolean));
 };
