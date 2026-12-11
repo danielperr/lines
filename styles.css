@@ -189,6 +189,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .upcoming-title { font-weight: 700; color: var(--course-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
 .upcoming-course, .upcoming-when { font-size: var(--text-foot); color: var(--muted); unicode-bidi: plaintext; }
 .upcoming-when { flex: none; text-align: end; font-variant-numeric: tabular-nums; }
+.done-check-space { flex: none; width: 28px; }
 .upcoming-empty { margin: 0; font-size: var(--text-sub); }
 .upcoming-more summary { cursor: pointer; padding: 4px 2px; font-size: var(--text-sub); font-weight: 600; color: var(--muted); }
 .upcoming-more[open] summary { margin-bottom: 6px; }
