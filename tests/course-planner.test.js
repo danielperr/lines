@@ -168,6 +168,12 @@ test('next milestone is the earliest one not yet past', () => {
   assert.deepEqual(nextMilestone, { id: 'mid', kind: 'exam', title: 'Midterm', date: '2026-12-01', daysTo: 8 });
 });
 
+test('upcoming milestones lists every one not yet past, soonest first', () => {
+  const milestones = [exam({ id: 'old', date: '2026-11-01' }), exam({ id: 'final', title: 'Final', date: '2027-01-10' }), exam()];
+  const { upcomingMilestones } = only([makeCourse({ milestones })]);
+  assert.deepEqual(upcomingMilestones.map((m) => [m.id, m.daysTo]), [['mid', 8], ['final', 48]]);
+});
+
 test('courses are sorted most urgent first, then by name', () => {
   const courses = [
     makeCourse({ id: 'b', name: 'Biology', watched: 7 }),
