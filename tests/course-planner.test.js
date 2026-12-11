@@ -219,3 +219,31 @@ test('planning never changes its input', () => {
   const state = deepFreeze({ weeklyHours: WEEKLY, courses: [makeCourse({ milestones: [exam({ prep: prep() })] })] });
   assert.doesNotThrow(() => planCourses(state, TODAY));
 });
+
+// ---- Done assignments ----
+
+const assignment = (overrides = {}) => ({
+  id: 'hw', kind: 'assignment', title: 'HW1', date: '2026-11-26', prep: null, ...overrides,
+});
+
+test('a done assignment is not an upcoming deadline', () => {
+  const course = only([makeCourse({ milestones: [assignment({ done: true }), exam()] })]);
+  assert.deepEqual(course.upcomingMilestones.map((m) => m.id), ['mid']);
+  assert.equal(course.nextMilestone.id, 'mid');
+});
+
+test('a done assignment\'s leftover prep no longer counts as work', () => {
+  const left = assignment({ prep: prep({ unit: 'days', total: 3, done: 1, hoursPerUnit: 4 }) });
+  const open = plan([makeCourse({ watched: 7, milestones: [left] })]);
+  assert.equal(open.courses[0].prep.length, 1);
+  assert.ok(open.today.some((t) => t.milestoneId === 'hw'));
+  const done = plan([makeCourse({ watched: 7, milestones: [{ ...left, done: true }] })]);
+  assert.deepEqual(done.courses[0].prep, []);
+  assert.ok(!done.today.some((t) => t.milestoneId === 'hw'));
+  assert.equal(done.courses[0].status, 'ok');
+});
+
+test('a course whose only deadline left is done can be all done', () => {
+  const finished = makeCourse({ schedule: null, watched: 0, milestones: [assignment({ done: true })] });
+  assert.equal(only([finished]).status, 'done');
+});

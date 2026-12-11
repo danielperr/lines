@@ -189,6 +189,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .upcoming-title { font-weight: 700; color: var(--course-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
 .upcoming-course, .upcoming-when { font-size: var(--text-foot); color: var(--muted); unicode-bidi: plaintext; }
 .upcoming-when { flex: none; text-align: end; font-variant-numeric: tabular-nums; }
+.done-check-space { flex: none; width: 28px; }
 .upcoming-empty { margin: 0; font-size: var(--text-sub); }
 .upcoming-more summary { cursor: pointer; padding: 4px 2px; font-size: var(--text-sub); font-weight: 600; color: var(--muted); }
 .upcoming-more[open] summary { margin-bottom: 6px; }
@@ -388,6 +389,28 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .detail-row-title { flex: 1; min-width: 0; font-size: var(--text-body); overflow-wrap: anywhere; unicode-bidi: plaintext; }
 .detail-row-note { font-size: var(--text-foot); color: var(--muted); }
 .milestone-row { cursor: pointer; }
+/* Done tick before an assignment; a done one is crossed out. */
+.done-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px 0;
+  padding: 0;
+  border: 2px solid var(--faint);
+  border-radius: 50%;
+  background: none;
+  color: var(--course-on);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  position: relative;
+}
+/* Larger tap target than the drawn circle. */
+.done-check::before { content: ""; position: absolute; inset: -8px; }
+.done-check[aria-checked="true"] { border-color: var(--course-solid); background: var(--course-solid); }
+.milestone-done .detail-row-title { color: var(--muted); text-decoration: line-through; }
 .add-lecture .detail-row-title, .snooze-row .detail-row-title { flex: 1 0 auto; }
 .add-lecture input[type="date"], .snooze-row input[type="date"] { flex: 0 1 10.5em; width: 10.5em; border: 0; background: var(--fill); color: var(--text); border-radius: var(--radius-pill); padding: 6px 10px; font: inherit; font-size: var(--text-sub); }
 .detail-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -404,6 +427,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .timeline-out .timeline-title { font-weight: 600; }
 .timeline-cancelled .timeline-title { color: var(--muted); text-decoration: line-through; }
 .timeline-milestone .timeline-title { font-weight: 700; color: var(--course-ink); }
+.timeline-milestone-done .timeline-title { color: var(--muted); text-decoration: line-through; }
 /* "Today" marker: a pill in the course color across the timeline. */
 .timeline-today { min-height: 32px; }
 .timeline-today .timeline-date { visibility: hidden; }

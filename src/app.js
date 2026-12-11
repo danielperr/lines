@@ -1,5 +1,5 @@
 import { assignColor, colorsById, nextColor } from './course/color.js';
-import { addLecture, cancelLecture, removeMilestone, saveMilestone, setWatched, stepPrep } from './course/edit.js';
+import { addLecture, cancelLecture, removeMilestone, saveMilestone, setMilestoneDone, setWatched, stepPrep } from './course/edit.js';
 import { planCourses } from './course/planner.js';
 import { snoozeCourse, snoozeError, unsnoozeCourse } from './course/snooze.js';
 import { releasedBy } from './course/schedule.js';
@@ -98,6 +98,11 @@ const prepStep = (courseId, milestoneId, delta) => changeCourse(courseId, (c) =>
   return `${m.title}: ${m.prep.done}/${m.prep.total} ${m.prep.unit}`;
 });
 
+const markDone = (courseId, milestoneId, done) => changeCourse(courseId, (c) => setMilestoneDone(c, milestoneId, done), (c) => {
+  const { title } = c.milestones.find((m) => m.id === milestoneId);
+  return done ? `Done: "${title}"` : `"${title}" not done`;
+});
+
 const lectureChange = (courseId, iso, op) => changeCourse(courseId, (c) => (op === 'cancel' ? cancelLecture(c, iso) : addLecture(c, iso)),
   () => `${op === 'cancel' ? 'Cancelled' : 'Added'} lecture on ${formatDate(iso)}`);
 
@@ -161,6 +166,7 @@ const openMilestone = (courseId, milestone, kind) => {
 const detailActions = (courseId) => ({
   watch: (delta) => watch(courseId, delta),
   stepPrep: (milestoneId, delta) => prepStep(courseId, milestoneId, delta),
+  setDone: (milestoneId, done) => markDone(courseId, milestoneId, done),
   editMilestone: (id) => openMilestone(courseId, findCourse(courseId)?.milestones.find((m) => m.id === id)),
   addMilestone: (kind) => openMilestone(courseId, null, kind),
   cancelLecture: (iso) => lectureChange(courseId, iso, 'cancel'),
@@ -281,6 +287,7 @@ const markCourseClean = guardDialog($('#course-dialog'));
 
 const actions = {
   task: doTask,
+  markDone: (courseId, milestoneId) => markDone(courseId, milestoneId, true),
   openCourse,
   importBackup: () => welcomeImportInput.click(),
   settings: () => { openSettings(); markSettingsClean(); },

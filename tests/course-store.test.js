@@ -140,3 +140,25 @@ test('an unknown course color is dropped instead of failing the load', () => {
   assert.ok(result.ok);
   assert.ok(!('color' in result.state.courses[0]));
 });
+
+// ---- Done assignments ----
+
+const withMilestones = (milestones) => v5({ courses: [{ ...course, milestones }] });
+
+test('a done assignment keeps its done mark through a round trip', () => {
+  const result = parseState(withMilestones([{ ...course.milestones[1], done: true }]));
+  assert.ok(result.ok);
+  assert.equal(result.state.courses[0].milestones[0].done, true);
+  assert.equal(parseState(serializeState(result.state)).state.courses[0].milestones[0].done, true);
+});
+
+test('a not-done milestone loads with no done key', () => {
+  const result = parseState(withMilestones([{ ...course.milestones[1], done: false }]));
+  assert.ok(!('done' in result.state.courses[0].milestones[0]));
+});
+
+test('a done mark on an exam is dropped instead of failing the load', () => {
+  const result = parseState(withMilestones([{ ...course.milestones[0], done: true }]));
+  assert.ok(result.ok);
+  assert.ok(!('done' in result.state.courses[0].milestones[0]));
+});

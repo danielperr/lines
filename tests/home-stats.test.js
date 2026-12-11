@@ -30,7 +30,9 @@ test('upcomingDeadlines lists every milestone across courses, soonest first', ()
     course('c'),
   ]);
   assert.deepEqual(result.map((d) => [d.courseId, d.title]), [['a', 'Quiz'], ['b', 'HW'], ['a', 'Final']]);
-  assert.deepEqual(result[1], { courseId: 'b', courseName: 'B', title: 'HW', date: '2026-12-10', daysTo: 14 });
+  assert.deepEqual(result[1], {
+    courseId: 'b', courseName: 'B', milestoneId: 'HW', title: 'HW', date: '2026-12-10', daysTo: 14, canMarkDone: false,
+  });
 });
 
 test('upcomingDeadlines breaks a same-day tie by course name, then title', () => {
@@ -43,4 +45,11 @@ test('upcomingDeadlines breaks a same-day tie by course name, then title', () =>
 
 test('upcomingDeadlines is empty when nothing is ahead', () => {
   assert.deepEqual(upcomingDeadlines([course('a')]), []);
+});
+
+test('upcoming assignments can be marked done; exams cannot', () => {
+  const result = upcomingDeadlines([
+    course('a', { upcomingMilestones: [milestone('Quiz', '2026-12-03', 7), { ...milestone('HW', '2026-12-04', 8), kind: 'assignment' }] }),
+  ]);
+  assert.deepEqual(result.map((d) => [d.milestoneId, d.canMarkDone]), [['Quiz', false], ['HW', true]]);
 });

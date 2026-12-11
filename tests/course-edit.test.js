@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyDetails, addLecture, cancelLecture, detailsErrors, removeMilestone, saveMilestone, setWatched, stepPrep,
+  applyDetails, addLecture, cancelLecture, detailsErrors, removeMilestone, saveMilestone, setMilestoneDone, setWatched, stepPrep,
 } from '../src/course/edit.js';
 import { courseTimeline } from '../src/course/timeline.js';
 import { draftFromMilestone, milestoneFromDraft } from '../src/course/milestone-draft.js';
@@ -196,4 +196,45 @@ test('detailsErrors refuses watching lectures that are not out yet', () => {
 test('detailsErrors passes on schedule problems', () => {
   const errors = detailsErrors(makeCourse({ schedule: schedule({ hoursPerLecture: 0 }) }), [], TODAY);
   assert.match(errors[0], /hours per lecture/i);
+});
+
+// ---- Done assignments ----
+
+const hw = (overrides = {}) => ({ id: 'hw', kind: 'assignment', title: 'HW1', date: '2026-11-27', prep: null, ...overrides });
+
+test('setMilestoneDone marks an assignment done and back', () => {
+  const course = deepFreeze(makeCourse({ milestones: [hw()] }));
+  const done = setMilestoneDone(course, 'hw', true);
+  assert.equal(done.milestones[0].done, true);
+  const undone = setMilestoneDone(done, 'hw', false);
+  assert.ok(!('done' in undone.milestones[0]));
+});
+
+test('setMilestoneDone returns the same course when nothing changes', () => {
+  const course = deepFreeze(makeCourse({ milestones: [hw()] }));
+  assert.equal(setMilestoneDone(course, 'hw', false), course);
+  assert.equal(setMilestoneDone(course, 'missing', true), course);
+});
+
+test('exams cannot be marked done', () => {
+  const course = deepFreeze(makeCourse());
+  assert.equal(setMilestoneDone(course, 'mid', true), course);
+});
+
+test('editing a done assignment keeps it done', () => {
+  const course = deepFreeze(makeCourse({ milestones: [hw({ done: true })] }));
+  const saved = saveMilestone(course, hw({ title: 'Homework 1' }));
+  assert.equal(saved.milestones[0].title, 'Homework 1');
+  assert.equal(saved.milestones[0].done, true);
+});
+
+test('turning a done assignment into an exam drops the done mark', () => {
+  const course = deepFreeze(makeCourse({ milestones: [hw({ done: true })] }));
+  assert.ok(!('done' in saveMilestone(course, hw({ kind: 'exam' })).milestones[0]));
+});
+
+test('timeline marks done assignments', () => {
+  const course = makeCourse({ schedule: null, watched: 0, milestones: [hw({ done: true }), exam()] });
+  const milestones = courseTimeline(course, TODAY).filter((e) => e.type === 'milestone');
+  assert.deepEqual(milestones.map((e) => [e.id, e.done]), [['hw', true], ['mid', false]]);
 });

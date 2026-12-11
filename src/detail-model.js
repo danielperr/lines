@@ -29,7 +29,12 @@ const lectureRow = (entry) => ({
 const ROWS = Object.freeze({
   lecture: lectureRow,
   cancelled: () => ({ title: 'Cancelled lecture', note: null, state: 'cancelled', action: { label: 'Restore', op: 'add' } }),
-  milestone: (entry) => ({ title: entry.title, note: KIND_LABEL[entry.kind], state: 'milestone', action: null }),
+  milestone: (entry) => ({
+    title: entry.title,
+    note: entry.done ? `${KIND_LABEL[entry.kind]} · Done` : KIND_LABEL[entry.kind],
+    state: entry.done ? 'milestone-done' : 'milestone',
+    action: null,
+  }),
   today: () => ({ title: 'Today', note: null, state: 'today', action: null }),
 });
 

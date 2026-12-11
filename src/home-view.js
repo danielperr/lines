@@ -31,15 +31,33 @@ const UPCOMING_OPEN_KEY = 'home.upcomingOpen';
 const readUpcomingOpen = () => { try { return localStorage.getItem(UPCOMING_OPEN_KEY) === '1'; } catch { return false; } };
 const saveUpcomingOpen = (open) => { try { localStorage.setItem(UPCOMING_OPEN_KEY, open ? '1' : '0'); } catch { /* private mode */ } };
 
-const deadlineRow = (deadline, colors) => h('li', { class: 'upcoming-row', dataset: { color: colors.get(deadline.courseId) } },
+// Positions are read before the change redraws the screen; the effect plays after.
+const celebrateTask = (button, runTask) => {
+  const spot = celebrationSpot(button);
+  runTask();
+  celebrate(spot);
+};
+
+// Empty round tick, like the course view's; marking done takes the row away.
+const markDoneButton = (deadline, onDone) => h('button', {
+  class: 'done-check',
+  type: 'button',
+  'aria-label': `Mark ${deadline.title} as done`,
+  title: 'Mark as done',
+  onClick: (e) => celebrateTask(e.currentTarget, () => onDone(deadline.courseId, deadline.milestoneId)),
+});
+
+const deadlineRow = (deadline, colors, onDone) => h('li', { class: 'upcoming-row', dataset: { color: colors.get(deadline.courseId) } },
   h('span', { class: 'course-dot', 'aria-hidden': 'true' }),
   h('span', { class: 'upcoming-text' },
     h('span', { class: 'upcoming-title' }, deadline.title),
     h('span', { class: 'upcoming-course' }, deadline.courseName)),
-  h('span', { class: 'upcoming-when' }, `${formatDate(deadline.date)} (${formatRelativeDays(deadline.daysTo)})`));
+  h('span', { class: 'upcoming-when' }, `${formatDate(deadline.date)} (${formatRelativeDays(deadline.daysTo)})`),
+  // An exam gets a blank of the same width so the dates stay in one column.
+  deadline.canMarkDone ? markDoneButton(deadline, onDone) : h('span', { class: 'done-check-space', 'aria-hidden': 'true' }));
 
 // Full-width card: the soonest deadline always shows; the rest fold under a toggle.
-const upcomingSection = (courses, colors) => {
+const upcomingSection = (courses, colors, onDone) => {
   const [first, ...rest] = upcomingDeadlines(courses);
   if (!first) {
     return h('section', { class: 'upcoming', 'aria-label': 'Upcoming deadlines' },
@@ -48,14 +66,14 @@ const upcomingSection = (courses, colors) => {
   }
   return h('section', { class: 'upcoming', 'aria-label': 'Upcoming deadlines' },
     h('span', { class: 'stat-label' }, 'Upcoming'),
-    h('ul', { class: 'upcoming-list' }, deadlineRow(first, colors)),
+    h('ul', { class: 'upcoming-list' }, deadlineRow(first, colors, onDone)),
     rest.length ? h('details', {
       class: 'upcoming-more',
       open: readUpcomingOpen(),
       onToggle: (e) => saveUpcomingOpen(e.currentTarget.open),
     },
       h('summary', {}, `${rest.length} more`),
-      h('ul', { class: 'upcoming-list' }, rest.map((d) => deadlineRow(d, colors)))) : null);
+      h('ul', { class: 'upcoming-list' }, rest.map((d) => deadlineRow(d, colors, onDone)))) : null);
 };
 
 const catchUpTile = (backlog) => (backlog.lectures > 0
@@ -71,13 +89,6 @@ const catchUpTile = (backlog) => (backlog.lectures > 0
 const statsRow = (courses) => {
   const backlog = catchUp(courses);
   return backlog ? h('div', { class: 'stats' }, catchUpTile(backlog)) : null;
-};
-
-// Positions are read before the task redraws the screen; the effect plays after.
-const celebrateTask = (button, runTask) => {
-  const spot = celebrationSpot(button);
-  runTask();
-  celebrate(spot);
 };
 
 const taskItem = (row, onTask) => h('li', { class: 'task' },
@@ -162,7 +173,7 @@ export const renderHome = (root, { plan, colors, weeklyHours, actions }) => {
     ? [welcome(actions.addCourse, actions.importBackup)]
     : [
       summaryBar(plan, weeklyHours, actions.settings),
-      upcomingSection(plan.courses, colors),
+      upcomingSection(plan.courses, colors, actions.markDone),
       statsRow(plan.courses),
       todaySection(plan.today, colors, actions.task),
       coursesSection(plan.courses, colors, actions.addCourse, actions.openCourse),

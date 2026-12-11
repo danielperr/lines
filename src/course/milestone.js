@@ -15,6 +15,12 @@ export const PREP_PRESETS = Object.freeze({
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const isNonNegativeNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
+/** Only assignments can be marked done; an exam is over once its date passes. */
+export const canMarkDone = (milestone) => milestone.kind === 'assignment';
+
+/** A done assignment no longer counts as a deadline or as work left. */
+export const isDone = (milestone) => canMarkDone(milestone) && milestone.done === true;
+
 /** Exams set when earlier lectures are due; assignments do not. */
 export const gatesLectures = (milestone) => milestone.kind === 'exam';
 
