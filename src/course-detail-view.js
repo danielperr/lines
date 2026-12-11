@@ -3,6 +3,7 @@
 
 import { addDays, daysBetween } from './dates.js';
 import { h, formatDate, formatRelativeDays, formatShortDate } from './dom.js';
+import { canMarkDone, isDone } from './course/milestone.js';
 import { activeSnooze, defaultSnoozeUntil } from './course/snooze.js';
 import { courseTimeline } from './course/timeline.js';
 import { detailHeader, kindLabel, lectureLine, prepLine, splitTimeline, timelineRow } from './detail-model.js';
@@ -72,19 +73,32 @@ const lecturesSection = (course, planned, todayIso, actions) => (planned.lecture
     snoozeRow(course, todayIso, actions)),
 ] : []);
 
+// Round tick before an assignment: tap to mark it done, tap again to undo.
+const doneCheck = (m, actions) => h('button', {
+  class: 'done-check',
+  type: 'button',
+  role: 'checkbox',
+  'aria-checked': String(isDone(m)),
+  'aria-label': `${m.title} done`,
+  onClick: (e) => { e.stopPropagation(); actions.setDone(m.id, !isDone(m)); },
+  onKeydown: (e) => e.stopPropagation(),
+}, isDone(m) ? '✓' : '');
+
 const milestoneItem = (m, todayIso, actions) => {
   const days = daysBetween(todayIso, m.date);
+  const done = isDone(m);
   return h('li', {
-    class: 'detail-row milestone-row',
+    class: done ? 'detail-row milestone-row milestone-done' : 'detail-row milestone-row',
     tabindex: 0,
     onClick: () => actions.editMilestone(m.id),
     onKeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) actions.editMilestone(m.id); },
   },
+  canMarkDone(m) ? doneCheck(m, actions) : null,
   h('div', { class: 'detail-row-text' },
     h('span', { class: 'detail-row-title' }, m.title),
     h('span', { class: 'detail-row-note' }, `${kindLabel(m.kind)} · ${formatDate(m.date)} (${formatRelativeDays(days)})`),
-    m.prep ? h('span', { class: 'detail-row-note' }, prepLine(m.prep)) : null),
-  m.prep ? stepButtons({
+    m.prep && !done ? h('span', { class: 'detail-row-note' }, prepLine(m.prep)) : null),
+  m.prep && !done ? stepButtons({
     minusLabel: `Undo one ${m.prep.unit.replace(/s$/, '')} of ${m.title} prep`,
     plusLabel: `Mark one ${m.prep.unit.replace(/s$/, '')} of ${m.title} prep done`,
     canMinus: m.prep.done > 0,
@@ -127,7 +141,7 @@ const timelineSection = (course, todayIso, actions) => {
 };
 
 /**
- * `actions`: watch(delta), stepPrep(milestoneId, delta), editMilestone(id),
+ * `actions`: watch(delta), stepPrep(milestoneId, delta), setDone(milestoneId, done), editMilestone(id),
  * addMilestone(kind), cancelLecture(iso), addLecture(iso), snooze(iso), unsnooze().
  */
 export const renderCourseDetail = (body, { course, planned, todayIso, actions }) => {

@@ -18,8 +18,14 @@ Course
 └── milestones[]
     ├── kind                  exam | assignment
     ├── title, date
-    └── prep | null           optional extra work: {unit, total, done, hoursPerUnit}
+    ├── prep | null           optional extra work: {unit, total, done, hoursPerUnit}
+    └── done?                 true on an assignment marked done (exams never carry it)
 ```
+
+A done assignment is no longer a deadline or work left: it leaves Upcoming,
+the next milestone and Today's tasks, its leftover prep stops counting toward
+status, and the course view shows it crossed out. Editing it in the sheet
+keeps the mark; turning it into an exam drops it.
 
 Lecture dates = regular weekdays − breaks − `removedDates` + `addedDates`.
 "Cancel this lecture" / "Add lecture on…" go through `withLectureRemoved` /

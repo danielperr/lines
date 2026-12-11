@@ -3,6 +3,7 @@
 // has started it, or once the milestone has passed.
 
 import { addDays } from '../dates.js';
+import { isDone } from './milestone.js';
 import { slackInfo } from './slack.js';
 
 /** The prep window opens this many days before the computed start-by date. */
@@ -12,7 +13,8 @@ const round1 = (n) => Math.round(n * 10) / 10;
 
 const remainingOf = (prep) => Math.max(0, prep.total - prep.done);
 
-const withPrepLeft = (course) => course.milestones.filter((m) => m.prep && remainingOf(m.prep) > 0);
+// A done assignment's leftover prep is not work left.
+const withPrepLeft = (course) => course.milestones.filter((m) => m.prep && remainingOf(m.prep) > 0 && !isDone(m));
 
 /** Remaining prep as slack jobs, workable from today. */
 export const prepJobs = (course, todayIso) => withPrepLeft(course).map((m) => ({

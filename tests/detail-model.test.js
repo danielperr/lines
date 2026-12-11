@@ -76,3 +76,10 @@ test('the detail header shows a finished course as done', () => {
   assert.equal(header.progress.out, 1);
   assert.deepEqual(header.progress.legend, { watched: 'All 24 watched', out: null });
 });
+
+test('a done assignment shows as done in the timeline', () => {
+  const entry = { type: 'milestone', date: '2026-11-30', id: 'hw', kind: 'assignment', title: 'HW1', done: true };
+  assert.equal(timelineRow(entry).state, 'milestone-done');
+  assert.equal(timelineRow(entry).note, 'Assignment · Done');
+  assert.equal(timelineRow({ ...entry, done: false }).state, 'milestone');
+});
