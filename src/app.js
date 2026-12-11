@@ -287,6 +287,7 @@ const markCourseClean = guardDialog($('#course-dialog'));
 
 const actions = {
   task: doTask,
+  markDone: (courseId, milestoneId) => markDone(courseId, milestoneId, true),
   openCourse,
   importBackup: () => welcomeImportInput.click(),
   settings: () => { openSettings(); markSettingsClean(); },
