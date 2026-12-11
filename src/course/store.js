@@ -3,6 +3,7 @@
 
 import { isValidIsoDate } from '../dates.js';
 import { isColorKey } from './color.js';
+import { isDone } from './milestone.js';
 import { validateCourse } from './course.js';
 import { migrateV4 } from './migrate-v4.js';
 
@@ -31,8 +32,10 @@ const normalizeSchedule = (raw) => {
   };
 };
 
+// `done` is kept only on an assignment marked done; anything else is dropped.
 const normalizeMilestone = (raw) => ({
   ...pick(raw, MILESTONE_FIELDS),
+  ...(raw && isDone(raw) ? { done: true } : {}),
   prep: raw?.prep === null || raw?.prep === undefined ? null : pick(raw.prep, PREP_FIELDS),
 });
 

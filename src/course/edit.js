@@ -3,6 +3,7 @@
 
 import { validateCourse } from './course.js';
 import { isColorKey } from './color.js';
+import { canMarkDone } from './milestone.js';
 import { lectureDates, pruneRemoved, releasedBy, withLectureAdded, withLectureRemoved } from './schedule.js';
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
@@ -28,6 +29,15 @@ export const stepPrep = (course, milestoneId, delta) => {
   return mapMilestone(course, milestoneId, (m) => ({ ...m, prep: { ...m.prep, done } }));
 };
 
+const withoutDone = ({ done: _done, ...milestone }) => milestone;
+
+/** Marks an assignment done, or not done; exams cannot be marked. */
+export const setMilestoneDone = (course, milestoneId, done) => {
+  const milestone = course.milestones.find((m) => m.id === milestoneId);
+  if (!milestone || !canMarkDone(milestone) || (milestone.done === true) === done) return course;
+  return mapMilestone(course, milestoneId, (m) => (done ? { ...m, done: true } : withoutDone(m)));
+};
+
 const withSchedule = (course, schedule) => ({
   ...course,
   schedule,
@@ -46,10 +56,15 @@ export const addLecture = (course, iso) => (course.schedule
 
 const byDate = (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title);
 
-/** Adds the milestone, or replaces the one with the same id; keeps date order. */
+/**
+ * Adds the milestone, or replaces the one with the same id; keeps date order.
+ * The sheet does not edit the done mark, so an edited assignment keeps it.
+ */
 export const saveMilestone = (course, milestone) => {
+  const before = course.milestones.find((m) => m.id === milestone.id);
+  const kept = before?.done === true && canMarkDone(milestone) ? { ...milestone, done: true } : milestone;
   const others = course.milestones.filter((m) => m.id !== milestone.id);
-  return { ...course, milestones: [...others, milestone].sort(byDate) };
+  return { ...course, milestones: [...others, kept].sort(byDate) };
 };
 
 export const removeMilestone = (course, milestoneId) => ({

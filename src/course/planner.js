@@ -7,11 +7,12 @@ import { courseLectures, lectureJobs, summarizeLectures } from './lectures.js';
 import { prepJobs, summarizePrep } from './prep.js';
 import { dailyHours, slackCalculator } from './slack.js';
 import { SEVERITY, courseSignals, courseStatus } from './status.js';
+import { isDone } from './milestone.js';
 import { activeSnooze } from './snooze.js';
 import { todayTasks } from './today.js';
 
 const upcomingMilestonesOf = (course, todayIso) => course.milestones
-  .filter((m) => m.date >= todayIso)
+  .filter((m) => m.date >= todayIso && !isDone(m))
   .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
   .map(({ id, kind, title, date }) => ({ id, kind, title, date, daysTo: daysBetween(todayIso, date) }));
 

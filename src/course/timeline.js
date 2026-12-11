@@ -1,6 +1,7 @@
 // A course's semester as one dated list: lectures (numbered, with state),
 // cancelled lectures, milestones and a "today" marker.
 
+import { isDone } from './milestone.js';
 import { lectureDates, regularDates } from './schedule.js';
 
 // Same-day order: today marker, then milestones (an exam happens before that
@@ -30,7 +31,7 @@ const lectureEntries = (course, todayIso) => {
 const cancelledEntries = (schedule) => schedule.removedDates.map((date) => ({ type: 'cancelled', date }));
 
 const milestoneEntries = (course) => course.milestones.map((m) => ({
-  type: 'milestone', date: m.date, id: m.id, kind: m.kind, title: m.title,
+  type: 'milestone', date: m.date, id: m.id, kind: m.kind, title: m.title, done: isDone(m),
 }));
 
 /** Every dated entry for the course, in order. */
