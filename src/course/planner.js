@@ -10,14 +10,10 @@ import { SEVERITY, courseSignals, courseStatus } from './status.js';
 import { activeSnooze } from './snooze.js';
 import { todayTasks } from './today.js';
 
-const nextMilestoneOf = (course, todayIso) => {
-  const upcoming = course.milestones
-    .filter((m) => m.date >= todayIso)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
-  if (upcoming.length === 0) return null;
-  const { id, kind, title, date } = upcoming[0];
-  return { id, kind, title, date, daysTo: daysBetween(todayIso, date) };
-};
+const upcomingMilestonesOf = (course, todayIso) => course.milestones
+  .filter((m) => m.date >= todayIso)
+  .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
+  .map(({ id, kind, title, date }) => ({ id, kind, title, date, daysTo: daysBetween(todayIso, date) }));
 
 const nextPrepOf = (prep) => {
   const waiting = prep.find((p) => !p.inWindow);
@@ -29,7 +25,8 @@ const nextPrepOf = (prep) => {
 const summarizeCourse = ({ course, lectures, prep }, slackAt, perDay, todayIso) => {
   const lectureSummary = summarizeLectures(course, lectures, slackAt, perDay, todayIso);
   const signals = courseSignals(lectureSummary, prep);
-  const nextMilestone = nextMilestoneOf(course, todayIso);
+  const upcomingMilestones = upcomingMilestonesOf(course, todayIso);
+  const nextMilestone = upcomingMilestones[0] ?? null;
   return {
     id: course.id,
     name: course.name,
@@ -38,6 +35,7 @@ const summarizeCourse = ({ course, lectures, prep }, slackAt, perDay, todayIso) 
     lectures: lectureSummary,
     prep,
     nextMilestone,
+    upcomingMilestones,
     nextPrep: nextPrepOf(prep),
     snoozedUntil: activeSnooze(course, todayIso),
   };

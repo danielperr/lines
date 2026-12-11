@@ -181,7 +181,19 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-sub); color: var(--muted); }
 .summary .summary-hours { margin-left: auto; }
 
-/* Stat tiles: next deadline (tinted in its course color) and lecture backlog. */
+/* Upcoming deadlines: soonest always shown, the rest in a remembered <details>. */
+.upcoming { display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-group); background: var(--surface); box-shadow: var(--shadow-card); }
+.upcoming-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.upcoming-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--course-tint); }
+.upcoming-text { flex: 1; min-width: 0; display: grid; }
+.upcoming-title { font-weight: 700; color: var(--course-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.upcoming-course, .upcoming-when { font-size: var(--text-foot); color: var(--muted); unicode-bidi: plaintext; }
+.upcoming-when { flex: none; text-align: end; font-variant-numeric: tabular-nums; }
+.upcoming-empty { margin: 0; font-size: var(--text-sub); }
+.upcoming-more summary { cursor: pointer; padding: 4px 2px; font-size: var(--text-sub); font-weight: 600; color: var(--muted); }
+.upcoming-more[open] summary { margin-bottom: 6px; }
+
+/* Stat tile: lecture backlog. */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
 .stat { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--radius-group); background: var(--surface); box-shadow: var(--shadow-card); }
 .stat[data-color] { background: var(--course-tint); box-shadow: none; }
