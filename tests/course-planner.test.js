@@ -165,7 +165,7 @@ test('a course with no lectures gets its status from prep alone', () => {
 test('next milestone is the earliest one not yet past', () => {
   const milestones = [exam({ id: 'old', date: '2026-11-01' }), exam({ id: 'final', title: 'Final', date: '2027-01-10' }), exam()];
   const { nextMilestone } = only([makeCourse({ milestones })]);
-  assert.deepEqual(nextMilestone, { id: 'mid', kind: 'exam', title: 'Midterm', date: '2026-12-01', daysTo: 8 });
+  assert.deepEqual(nextMilestone, { id: 'mid', kind: 'exam', title: 'Midterm', date: '2026-12-01', daysTo: 8, hasNotes: false });
 });
 
 test('upcoming milestones lists every one not yet past, soonest first', () => {

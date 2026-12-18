@@ -17,6 +17,7 @@ export const upcomingDeadlines = (courses) => courses
     date: m.date,
     daysTo: m.daysTo,
     canMarkDone: canMarkDone(m),
+    hasNotes: m.hasNotes === true,
   })))
   .sort(byDeadline);
 
