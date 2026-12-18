@@ -155,7 +155,7 @@ test('timeline of a course with no lectures has milestones and today only', () =
 
 test('a blank draft uses the kind preset for prep', () => {
   assert.deepEqual(draftFromMilestone(null, 'assignment'), {
-    kind: 'assignment', title: '', date: '', hasPrep: false, unit: 'days', total: '', done: '0', hoursPerUnit: '4',
+    kind: 'assignment', title: '', date: '', hasPrep: false, unit: 'days', total: '', done: '0', hoursPerUnit: '4', notes: '',
   });
 });
 

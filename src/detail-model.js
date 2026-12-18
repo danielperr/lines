@@ -19,6 +19,12 @@ export const prepLine = (prep) => {
   return prep.done >= prep.total ? 'Prep done' : `${prep.done} of ${prep.total} ${prep.unit} of prep`;
 };
 
+/** First non-blank line of a milestone's notes, for its row; null without notes. */
+export const notesPreview = (notes) => {
+  if (typeof notes !== 'string') return null;
+  return notes.split('\n').map((line) => line.trim()).find((line) => line !== '') ?? null;
+};
+
 const lectureRow = (entry) => ({
   title: `Lecture ${entry.number}`,
   note: entry.extra ? 'Extra' : null,

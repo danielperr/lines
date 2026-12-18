@@ -19,7 +19,8 @@ Course
     ├── kind                  exam | assignment
     ├── title, date
     ├── prep | null           optional extra work: {unit, total, done, hoursPerUnit}
-    └── done?                 true on an assignment marked done (exams never carry it)
+    ├── done?                 true on an assignment marked done (exams never carry it)
+    └── notes?                plain text, ≤ 5000 chars (e.g. lecturer's instructions); left off when blank
 ```
 
 A done assignment is no longer a deadline or work left: it leaves Upcoming,
@@ -62,7 +63,9 @@ lectures with the same due date form one task ("Lectures 5–6").
    (status, next milestone, countdown). The + button adds a course.
 2. **Course detail**: status, semester timeline (lectures + milestones + now),
    watched stepper, cancel/add lecture, milestones, edit schedule.
-3. **Milestone sheet**: kind, title, date, optional "Extra prep before this".
+3. **Milestone sheet**: kind, title, date, optional "Extra prep before this", notes.
+   A milestone with notes shows a page icon and the notes' first line in the course
+   view, and the icon next to its title in Upcoming.
 
 ## Migration from v1–v4
 

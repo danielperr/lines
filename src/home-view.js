@@ -50,7 +50,8 @@ const markDoneButton = (deadline, onDone) => h('button', {
 const deadlineRow = (deadline, colors, onDone) => h('li', { class: 'upcoming-row', dataset: { color: colors.get(deadline.courseId) } },
   h('span', { class: 'course-dot', 'aria-hidden': 'true' }),
   h('span', { class: 'upcoming-text' },
-    h('span', { class: 'upcoming-title' }, deadline.title),
+    h('span', { class: 'upcoming-title' }, deadline.title,
+      deadline.hasNotes ? h('span', { class: 'notes-icon', role: 'img', 'aria-label': 'Has notes', title: 'Has notes' }) : null),
     h('span', { class: 'upcoming-course' }, deadline.courseName)),
   h('span', { class: 'upcoming-when' }, `${formatDate(deadline.date)} (${formatRelativeDays(deadline.daysTo)})`),
   // An exam gets a blank of the same width so the dates stay in one column.

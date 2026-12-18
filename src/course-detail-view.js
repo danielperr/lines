@@ -6,7 +6,7 @@ import { h, formatDate, formatRelativeDays, formatShortDate } from './dom.js';
 import { canMarkDone, isDone } from './course/milestone.js';
 import { activeSnooze, defaultSnoozeUntil } from './course/snooze.js';
 import { courseTimeline } from './course/timeline.js';
-import { detailHeader, kindLabel, lectureLine, prepLine, splitTimeline, timelineRow } from './detail-model.js';
+import { detailHeader, kindLabel, lectureLine, notesPreview, prepLine, splitTimeline, timelineRow } from './detail-model.js';
 import { progressBar, stepButtons } from './view-parts.js';
 
 // Key for the two bar layers; the bar itself carries the spoken label.
@@ -84,6 +84,13 @@ const doneCheck = (m, actions) => h('button', {
   onKeydown: (e) => e.stopPropagation(),
 }, isDone(m) ? '✓' : '');
 
+// Marks a milestone that has notes, with their first line as a teaser.
+const notesLine = (notes) => {
+  const preview = notesPreview(notes);
+  return preview && h('span', { class: 'detail-row-note notes-preview' },
+    h('span', { class: 'notes-icon', role: 'img', 'aria-label': 'Has notes:' }), preview);
+};
+
 const milestoneItem = (m, todayIso, actions) => {
   const days = daysBetween(todayIso, m.date);
   const done = isDone(m);
@@ -97,7 +104,8 @@ const milestoneItem = (m, todayIso, actions) => {
   h('div', { class: 'detail-row-text' },
     h('span', { class: 'detail-row-title' }, m.title),
     h('span', { class: 'detail-row-note' }, `${kindLabel(m.kind)} · ${formatDate(m.date)} (${formatRelativeDays(days)})`),
-    m.prep && !done ? h('span', { class: 'detail-row-note' }, prepLine(m.prep)) : null),
+    m.prep && !done ? h('span', { class: 'detail-row-note' }, prepLine(m.prep)) : null,
+    notesLine(m.notes)),
   m.prep && !done ? stepButtons({
     minusLabel: `Undo one ${m.prep.unit.replace(/s$/, '')} of ${m.title} prep`,
     plusLabel: `Mark one ${m.prep.unit.replace(/s$/, '')} of ${m.title} prep done`,
