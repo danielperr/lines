@@ -146,10 +146,10 @@ test('extra lectures become added dates, sorted', () => {
   assert.deepEqual(course.schedule.addedDates, ['2026-11-20', '2026-11-27']);
 });
 
-test('an exam with an amount gets chapters of prep', () => {
+test('an exam with an amount gets that many hours of prep', () => {
   const [m] = buildCourse(draft(), counterIds()).milestones;
   assert.deepEqual({ ...m, id: 'x' }, {
-    id: 'x', kind: 'exam', title: 'Final', date: '2026-12-20', prep: { unit: 'chapters', total: 6, done: 0, hoursPerUnit: 2 },
+    id: 'x', kind: 'exam', title: 'Final', date: '2026-12-20', prep: { unit: 'hours', total: 6, done: 0, hoursPerUnit: 1 },
   });
 });
 
@@ -157,11 +157,11 @@ test('a deadline without an amount has no prep', () => {
   assert.equal(buildCourse(draft({ deadlines: [exam({ amount: '' })] }), counterIds()).milestones[0].prep, null);
 });
 
-test('an assignment counts days of prep', () => {
+test('an assignment amount is hours of prep too', () => {
   const d = draft({ deadlines: [{ ...blankDeadline('assignment'), title: 'HW1', due: '2026-12-01', amount: 2 }] });
   const [m] = buildCourse(d, counterIds()).milestones;
   assert.equal(m.kind, 'assignment');
-  assert.deepEqual(m.prep, { unit: 'days', total: 2, done: 0, hoursPerUnit: 4 });
+  assert.deepEqual(m.prep, { unit: 'hours', total: 2, done: 0, hoursPerUnit: 1 });
 });
 
 test('without lectures the course has no schedule', () => {
@@ -190,8 +190,8 @@ test('summary describes the lectures and each deadline', () => {
   assert.deepEqual(courseSummary(d, TODAY), {
     lectures: 'Mon, Wed · 10 lectures (7 out, 4 watched)',
     deadlines: [
-      { title: 'Final', due: '2026-12-20', detail: 'lectures + 6 chapters of prep' },
-      { title: 'HW1', due: '2026-12-01', detail: '2 days of prep' },
+      { title: 'Final', due: '2026-12-20', detail: 'lectures + 6 hours of prep' },
+      { title: 'HW1', due: '2026-12-01', detail: '2 hours of prep' },
     ],
   });
 });

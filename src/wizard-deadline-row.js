@@ -4,10 +4,6 @@
 import { h } from './dom.js';
 import { deadlineLabels, kindLabel } from './course-wizard.js';
 
-const AMOUNT = Object.freeze({
-  exam: { label: 'Chapters of prep', placeholder: 'Optional' },
-  assignment: { label: 'Days of work', placeholder: 'Optional' },
-});
 const TITLE_PLACEHOLDER = Object.freeze({ exam: 'e.g. Midterm', assignment: 'e.g. HW1' });
 
 const field = (row, name) => row.querySelector(`[name="${name}"]`);
@@ -29,10 +25,10 @@ export const deadlineRow = (deadline, { onRemove }) => {
       h('input', { name: 'title', dir: 'auto', maxlength: 80, value: deadline.title, placeholder: TITLE_PLACEHOLDER[kind] })),
     h('div', { class: 'row' },
       h('label', {}, 'Due date', h('input', { name: 'due', type: 'date', value: deadline.due })),
-      h('label', {}, AMOUNT[kind].label,
+      h('label', {}, 'Hours of prep',
         h('input', {
-          name: 'amount', type: 'number', inputmode: 'numeric', min: 1, step: 1,
-          value: deadline.amount, placeholder: AMOUNT[kind].placeholder,
+          name: 'amount', type: 'number', inputmode: 'decimal', min: 0.5, step: 0.5,
+          value: deadline.amount, placeholder: 'Optional',
         }))));
   return row;
 };
