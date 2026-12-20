@@ -8,11 +8,23 @@ export const MAX_MILESTONE_TITLE = 80;
 /** Notes hold pasted instructions; everything lives in localStorage, so keep them bounded. */
 export const MAX_NOTES = 5000;
 
-/** Default prep unit for each kind, used to pre-fill forms. */
-export const PREP_PRESETS = Object.freeze({
-  exam: Object.freeze({ unit: 'chapters', hoursPerUnit: 2 }),
-  assignment: Object.freeze({ unit: 'days', hoursPerUnit: 4 }),
-});
+/**
+ * Prep is always entered in hours. It is stored in the older unit shape
+ * ({ unit, total, done, hoursPerUnit }) with a fixed unit of one hour, so the
+ * planner needs no changes.
+ */
+export const PREP_UNIT = 'hours';
+
+/** Prep of `total` hours with `done` hours logged. */
+export const hoursPrep = (total, done = 0) => ({ unit: PREP_UNIT, total, done, hoursPerUnit: 1 });
+
+const isHoursPrep = (prep) => prep.unit === PREP_UNIT && prep.hoursPerUnit === 1;
+
+/** Converts prep saved in chapters, days, etc. to hours; hours prep and null come back as they are. */
+export const toHoursPrep = (prep) => {
+  if (prep === null || isHoursPrep(prep)) return prep;
+  return hoursPrep(prep.total * prep.hoursPerUnit, prep.done * prep.hoursPerUnit);
+};
 
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const isNonNegativeNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;

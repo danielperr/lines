@@ -18,7 +18,7 @@ const lectureRow = (task) => ({
 
 const prepRow = (task) => ({
   key: `${task.courseId}:prep:${task.milestoneId}`,
-  title: `${task.title} prep · ${amount(task.units, task.unit)}`,
+  title: `${task.title} prep`,
   plusLabel: `Mark one ${singular(task.unit)} of ${task.title} prep done`,
   action: { kind: 'prep', courseId: task.courseId, milestoneId: task.milestoneId },
 });

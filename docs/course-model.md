@@ -18,7 +18,8 @@ Course
 └── milestones[]
     ├── kind                  exam | assignment
     ├── title, date
-    ├── prep | null           optional extra work: {unit, total, done, hoursPerUnit}
+    ├── prep | null           optional extra work in hours: {unit: 'hours', total, done, hoursPerUnit: 1}
+    │                         (older prep in chapters/days is converted to hours on load)
     ├── done?                 true on an assignment marked done (exams never carry it)
     └── notes?                plain text, ≤ 5000 chars (e.g. lecturer's instructions); left off when blank
 ```

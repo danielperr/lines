@@ -7,7 +7,7 @@ const lectureTask = (overrides = {}) => ({
 });
 
 const prepTask = (overrides = {}) => ({
-  courseId: 'algo', courseName: 'Algorithms', kind: 'prep', milestoneId: 'mid', title: 'Midterm', units: 2, unit: 'chapters', hours: 4, due: '2026-12-01', ...overrides,
+  courseId: 'algo', courseName: 'Algorithms', kind: 'prep', milestoneId: 'mid', title: 'Midterm', units: 4, unit: 'hours', hours: 4, due: '2026-12-01', ...overrides,
 });
 
 test('a lecture task names the lecture range, course and hours', () => {
@@ -22,11 +22,11 @@ test('a single lecture is named on its own', () => {
   assert.equal(todayRows([lectureTask({ units: 1, to: 5, hours: 1.5 })])[0].title, 'Lecture 5');
 });
 
-test('a prep task names the milestone and amount', () => {
-  const [row] = todayRows([prepTask({ units: 1, hours: 2 })]);
-  assert.equal(row.title, 'Midterm prep · 1 chapter');
+test('a prep task names the milestone; the detail line gives the hours', () => {
+  const [row] = todayRows([prepTask({ units: 2, hours: 2 })]);
+  assert.equal(row.title, 'Midterm prep');
   assert.equal(row.detail, 'Algorithms · 2h');
-  assert.equal(row.plusLabel, 'Mark one chapter of Midterm prep done');
+  assert.equal(row.plusLabel, 'Mark one hour of Midterm prep done');
   assert.deepEqual(row.action, { kind: 'prep', courseId: 'algo', milestoneId: 'mid' });
 });
 
