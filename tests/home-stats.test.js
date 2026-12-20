@@ -31,7 +31,7 @@ test('upcomingDeadlines lists every milestone across courses, soonest first', ()
   ]);
   assert.deepEqual(result.map((d) => [d.courseId, d.title]), [['a', 'Quiz'], ['b', 'HW'], ['a', 'Final']]);
   assert.deepEqual(result[1], {
-    courseId: 'b', courseName: 'B', milestoneId: 'HW', title: 'HW', date: '2026-12-10', daysTo: 14, canMarkDone: false,
+    courseId: 'b', courseName: 'B', milestoneId: 'HW', title: 'HW', date: '2026-12-10', daysTo: 14, canMarkDone: false, hasNotes: false,
   });
 });
 

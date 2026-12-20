@@ -6,7 +6,7 @@ import { PREP_PRESETS } from './course/milestone.js';
 import { draftFromMilestone, milestoneFromDraft } from './course/milestone-draft.js';
 import { kindLabel } from './detail-model.js';
 
-const TEXT_FIELDS = ['kind', 'title', 'date', 'unit', 'total', 'done', 'hoursPerUnit'];
+const TEXT_FIELDS = ['kind', 'title', 'date', 'unit', 'total', 'done', 'hoursPerUnit', 'notes'];
 
 /** onSave(courseId, milestone); onDelete(courseId, milestoneId). */
 export const createMilestoneForm = ({ dialog, onSave, onDelete }) => {
