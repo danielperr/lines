@@ -31,9 +31,9 @@ npm run build            # dist/ with a content-hashed offline cache
 
 ## Workflow and deploys
 
-Work branches off `dev` and merges back into it by PR; `dev` is promoted to
-`main` for releases. Pushes to `dev` deploy the dev site, pushes to `main`
-deploy production (study.danielperr.com), both via GitHub Actions (.github/workflows/ci.yml).
+Work happens on short-lived branches off `main` and merges back into it by PR.
+Every push to `main` deploys production (study.danielperr.com) via GitHub
+Actions (.github/workflows/ci.yml). There is no dev stage; to undo, revert.
 Manual deploys are forbidden. Full rules: [AGENTS.md](AGENTS.md).
 
 ## Layout

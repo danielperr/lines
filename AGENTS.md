@@ -3,112 +3,93 @@
 Rules for anyone (human or AI agent) changing this repository. Read this
 before you branch, commit, open a PR or think about deploying.
 
-## Branches and environments
+## Branches
 
 | Branch | Role | Deploys to | How |
 |---|---|---|---|
-| `main` | Production. Only reviewed work from `dev`. | https://study.danielperr.com (Worker `study-deadlines`) | Automatically, by GitHub Actions, on every push to `main` |
-| `dev` | Trunk. Default base for all work. | https://study-deadlines-dev.study-deadlines.workers.dev (Worker `study-deadlines-dev`) | Automatically, by GitHub Actions, on every push to `dev` |
+| `main` | Default branch, trunk and production. Base for all work. | https://study.danielperr.com (Worker `study-deadlines`) | Automatically, by GitHub Actions, on every push to `main` |
 | `claude/*`, `feat/*`, `fix/*`, … | Short-lived work branches | Nowhere | — |
 
-**Production deploys only from `main`.** Nothing else ever reaches
-study.danielperr.com.
-
-**`dev` deploys only from `dev`.** It is the place to see work in progress
-running for real.
+There is no `dev` stage. The project owner is the only user, so changes go
+straight to `main` and a bad one is reverted. Do not branch from, target or
+recreate `dev`.
 
 ## Deployment policy
 
 - Deploys happen **only** through the GitHub Actions workflow
   [.github/workflows/ci.yml](.github/workflows/ci.yml), triggered by a push to
-  `main` or `dev`. There are no other deploy paths.
+  `main`. There are no other deploy paths.
 - **Manual deployments are forbidden.** Do not run `wrangler deploy`,
   `wrangler versions upload`, `wrangler versions deploy`, `wrangler rollback`,
   `wrangler preview` or any other command that publishes, from a laptop, an
   agent session or anywhere else. There are deliberately no `deploy` npm
   scripts, and agents are blocked from these commands in
   [.claude/settings.json](.claude/settings.json).
-- Want something on the dev site? Merge it into `dev`.
-  Want it in production? Promote `dev` to `main` (below).
-- To undo a bad release, revert the commit on the branch (`git revert`) and push;
-  the build redeploys. The one exception is an emergency rollback of production
-  when a revert can't land fast enough: only the project owner does that, by hand,
-  from the Cloudflare dashboard, and follows up with a revert on `main` so git and
+- To undo a bad release, revert the commit (`git revert`) through a PR into
+  `main`; the build redeploys. The one exception is an emergency rollback when a
+  revert can't land fast enough: only the project owner does that, by hand, from
+  the Cloudflare dashboard, and follows up with a revert on `main` so git and
   production agree again.
+- A revert restores code, not data. The app's data lives in the browser's
+  localStorage, so take extra care with changes to the stored format
+  (`src/course/store.js`) and say so in the PR.
 
 ## Lifecycle of a change
 
-1. **Branch from `dev`.**
-   `git fetch origin && git switch -c claude/<short-topic> origin/dev`
+1. **Branch from `main`.**
+   `git fetch origin && git switch -c claude/<short-topic> origin/main`
 2. **Build it, test first.** Write or update tests in `tests/` before the code
    (see the TDD rule in the user's global instructions). Keep `npm test` green.
 3. **Check it locally.** `python3 tools/serve.py` serves the app at
    http://localhost:8173. Run `npm run build` if you touched anything the build
    or service worker cares about (`tests/sw.test.js` and `tests/build.test.js`
    catch a module missing from the offline cache).
-4. **Open a PR into `dev`.** Conventional-commit messages
+4. **Open a PR into `main`.** Conventional-commit messages
    (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`, `perf:`, `ci:`).
    The PR description says what changed and how it was tested.
-5. **Merge into `dev`.** The dev site updates by itself within a few minutes.
-   Look at the change there (phone too: it's a PWA).
-6. **Promote to production.** When `dev` is in a releasable state, open a PR
-   **`dev` → `main`**. Merge it with a merge commit (not squash), so `main` and
-   `dev` share history and the next promotion is clean. Production updates by
-   itself.
-7. **Delete the work branch.**
-
-### Hotfixes
-
-Production is broken and `dev` has unreleased work you don't want to ship yet:
-branch from `main` (`fix/<topic>`), PR into `main`, then immediately merge
-`main` back into `dev` so the fix isn't lost on the next promotion. This is the
-only time a work branch targets `main`.
+5. **Merge once CI is green**, with a merge commit. Production updates by itself
+   within a few minutes.
+6. **Delete the work branch.**
 
 ## Rules for AI agents
 
-- Your working base is **`dev`**. Never commit directly to `main` and never open
-  a PR into `main` except a `dev` → `main` promotion or a hotfix the user asked
-  for.
-- Never deploy. "Deploy to dev" means "get it merged into `dev`"; "deploy to
-  prod" means "promote `dev` to `main`". Ask before merging either.
-- Never push to `main` or `dev` directly; go through a PR.
-- Never force-push `main` or `dev`.
+- Your working base is **`main`**. Merge your own PR once `check` is green; you
+  don't need to ask first, unless the user wants to see the change before it
+  ships.
+- Never push to `main` directly; go through a PR, so the tests run first.
+- Never force-push `main`.
+- Never deploy by hand. "Deploy" means "get it merged into `main`".
 - `npm test` must pass before you open a PR.
 - Do not change `wrangler.jsonc` routes or environments without the user asking.
-  The `dev` environment must keep `"routes": []` so it can never claim the
-  production domain.
+  The leftover `dev` environment there is unused and must keep `"routes": []`.
 
 ## Deployment pipeline (GitHub Actions)
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every PR into
-`dev`/`main` and every push to them:
+`main` and every push to it:
 
 | Trigger | Job `check` | Job `deploy` |
 |---|---|---|
-| PR into `dev` or `main` | `npm ci`, `npm test`, `npm run build` | — |
-| Push to `dev` | same | `wrangler deploy --env dev` → Worker `study-deadlines-dev` (GitHub environment `dev`) |
+| PR into `main` | `npm ci`, `npm test`, `npm run build` | — |
 | Push to `main` | same | `wrangler deploy` → Worker `study-deadlines` (GitHub environment `production`) |
 
-A failing test or build fails `check`, and nothing is deployed. Deploys for the
-same branch never overlap (a newer push waits).
+A failing test or build fails `check`, and nothing is deployed. Deploys never
+overlap (a newer push waits).
 
-Secrets live in GitHub → Settings → Environments, one Cloudflare token per
-environment so each can touch only its own Worker:
+Secrets live in GitHub:
 
 | Where | Secret | Value |
 |---|---|---|
-| Environment `dev` → Environment secrets | `CLOUDFLARE_API_TOKEN` | Token scoped to Worker `study-deadlines-dev` |
-| Environment `production` → Environment secrets | `CLOUDFLARE_API_TOKEN` | Token scoped to Worker `study-deadlines` plus zone `danielperr.com` (custom domain) |
-| Settings → Secrets and variables → Actions → Repository secrets | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID (not a secret, shared by both) |
+| Settings → Environments → `production` → Environment secrets | `CLOUDFLARE_API_TOKEN` | Token scoped to Worker `study-deadlines` plus zone `danielperr.com` (custom domain) |
+| Settings → Secrets and variables → Actions → Repository secrets | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID (not a secret) |
 
-Do not add a repository-level `CLOUDFLARE_API_TOKEN`: an environment secret
-overrides a repository secret with the same name, but a missing environment
-secret would silently fall back to it. Each environment's deployment branch
-rule should allow only its branch (`dev` → `dev`, `production` → `main`).
-The deploy job fails with a clear error if a secret is missing.
+Do not add a repository-level `CLOUDFLARE_API_TOKEN`: a missing environment
+secret would silently fall back to it. The `production` environment's deployment
+branch rule should allow only `main`. The deploy job fails with a clear error if
+a secret is missing.
 
 Cloudflare Workers Builds (the dashboard Git integration) must stay
-**disconnected** on both Workers, or every push deploys twice.
+**disconnected**, or every push deploys twice.
 
 ### Debugging a failed run
 
@@ -121,7 +102,7 @@ gh run view <run-id> --log-failed
 gh run rerun <run-id> --failed
 ```
 
-Editing the workflow is a normal change: branch from `dev` and open a PR.
+Editing the workflow is a normal change: branch from `main` and open a PR.
 
 ## Project basics
 
