@@ -13,10 +13,16 @@ export const lectureLine = ({ watched, total, released }) => (watched >= total
   ? `All ${total} watched`
   : `${watched} of ${total} watched · ${released} out`);
 
-/** "1 of 5 chapters of prep", "Prep done", or null without prep. */
+/** "4 of 10 hours of prep", "Prep done", or null without prep. */
 export const prepLine = (prep) => {
   if (!prep) return null;
   return prep.done >= prep.total ? 'Prep done' : `${prep.done} of ${prep.total} ${prep.unit} of prep`;
+};
+
+/** First non-blank line of a milestone's notes, for its row; null without notes. */
+export const notesPreview = (notes) => {
+  if (typeof notes !== 'string') return null;
+  return notes.split('\n').map((line) => line.trim()).find((line) => line !== '') ?? null;
 };
 
 const lectureRow = (entry) => ({

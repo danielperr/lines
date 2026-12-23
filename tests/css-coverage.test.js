@@ -13,7 +13,7 @@ const STYLESHEETS = ['styles.css', 'motion.css'];
 // Classes used only as script or structure hooks; they need no rule of their own.
 const HOOKS = new Set([
   'sheet', 'wizard', 'breaks-list', 'extras-list', 'wizard-deadlines', 'wizard-summary', 'break-row',
-  'timeline', 'summary-text', 'courses-section', 'minus', 'wizard-deadline-title',
+  'timeline', 'minus', 'wizard-deadline-title',
 ]);
 
 const css = STYLESHEETS.map(read).join('\n');

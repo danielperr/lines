@@ -20,7 +20,7 @@ const course = {
   schedule,
   watched: 1,
   milestones: [
-    { id: 'm1', kind: 'exam', title: 'Midterm', date: '2026-12-10', prep: { unit: 'chapters', total: 5, done: 1, hoursPerUnit: 2 } },
+    { id: 'm1', kind: 'exam', title: 'Midterm', date: '2026-12-10', prep: { unit: 'hours', total: 10, done: 2, hoursPerUnit: 1 } },
     { id: 'm2', kind: 'assignment', title: 'HW1', date: '2026-12-01', prep: null },
   ],
 };

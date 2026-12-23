@@ -153,15 +153,11 @@ test('timeline of a course with no lectures has milestones and today only', () =
 
 // ---- Milestone form drafts ----
 
-test('a blank draft uses the kind preset for prep', () => {
-  assert.deepEqual(draftFromMilestone(null, 'assignment'), {
-    kind: 'assignment', title: '', date: '', hasPrep: false, unit: 'days', total: '', done: '0', hoursPerUnit: '4',
-  });
-});
-
-test('a draft round-trips an existing milestone with prep', () => {
+test('editing a milestone with unit-based prep saves it as hours', () => {
   const m = exam({ prep: { unit: 'chapters', total: 5, done: 1, hoursPerUnit: 2 } });
-  assert.deepEqual(milestoneFromDraft(draftFromMilestone(m), m.id), { ok: true, milestone: m });
+  assert.deepEqual(milestoneFromDraft(draftFromMilestone(m), m.id), {
+    ok: true, milestone: { ...m, prep: { unit: 'hours', total: 10, done: 2, hoursPerUnit: 1 } },
+  });
 });
 
 test('a draft without prep gives prep null and trims the title', () => {

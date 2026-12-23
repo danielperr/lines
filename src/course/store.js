@@ -3,7 +3,7 @@
 
 import { isValidIsoDate } from '../dates.js';
 import { isColorKey } from './color.js';
-import { isDone } from './milestone.js';
+import { hasNotes, isDone, toHoursPrep } from './milestone.js';
 import { validateCourse } from './course.js';
 import { migrateV4 } from './migrate-v4.js';
 
@@ -32,11 +32,21 @@ const normalizeSchedule = (raw) => {
   };
 };
 
-// `done` is kept only on an assignment marked done; anything else is dropped.
+const isPositive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+const isAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+
+// Prep saved in chapters, days, etc. becomes hours; prep with unusable numbers
+// is left as it is so validation reports it instead of hiding it.
+const normalizePrep = (prep) =>
+  (isPositive(prep.total) && isAmount(prep.done) && isPositive(prep.hoursPerUnit) ? toHoursPrep(prep) : prep);
+
+// `done` is kept only on an assignment marked done; blank or non-text notes are
+// dropped; anything else unknown is dropped.
 const normalizeMilestone = (raw) => ({
   ...pick(raw, MILESTONE_FIELDS),
   ...(raw && isDone(raw) ? { done: true } : {}),
-  prep: raw?.prep === null || raw?.prep === undefined ? null : pick(raw.prep, PREP_FIELDS),
+  ...(raw && hasNotes(raw) ? { notes: raw.notes } : {}),
+  prep: raw?.prep === null || raw?.prep === undefined ? null : normalizePrep(pick(raw.prep, PREP_FIELDS)),
 });
 
 /**

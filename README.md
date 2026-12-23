@@ -8,8 +8,9 @@ An offline-first PWA that tracks whether you're on track in each course.
 - **On track** means lectures watched as they come out. Prep for an exam or
   assignment starts counting a few days before you'd need to begin it. When
   both apply, the status names both ("3 lectures behind · Midterm prep behind 2h").
-- **Today** (the home screen) suggests about a day of work across all
-  courses, earliest due first, then lists every course with its status.
+- **Home** shows one card per course, nearest deadline first: lecture progress
+  with a +1, then its exams and assignments, which open for editing. About a
+  day of work across all courses is suggested on the cards ("3h today").
 
 See [docs/course-model.md](docs/course-model.md) for the data model, status
 rules and migration from older saved data.

@@ -4,7 +4,7 @@
 
 import { isValidIsoDate } from './dates.js';
 import { isColorKey } from './course/color.js';
-import { PREP_PRESETS } from './course/milestone.js';
+import { PREP_UNIT, hoursPrep } from './course/milestone.js';
 import { WEEKDAY_NAMES, lectureDates, releasedBy, validateSchedule } from './course/schedule.js';
 
 export const WIZARD_STEPS = Object.freeze(['name', 'lectures', 'deadlines', 'review']);
@@ -112,8 +112,7 @@ export const stepErrors = (step, draft, today, takenNames = []) => STEP_CHECKS[s
 
 const prepFrom = (deadline) => {
   if (!hasAmount(deadline)) return null;
-  const { unit, hoursPerUnit } = PREP_PRESETS[deadline.kind];
-  return { unit, total: Number(deadline.amount), done: 0, hoursPerUnit };
+  return hoursPrep(Number(deadline.amount));
 };
 
 const milestoneFrom = (deadline, id) => ({
@@ -146,7 +145,7 @@ const lectureLine = (draft, today) => {
 
 const deadlineDetail = (draft, deadline) => [
   linksLectures(draft, deadline) ? 'lectures' : null,
-  hasAmount(deadline) ? `${plural(Number(deadline.amount), PREP_PRESETS[deadline.kind].unit)} of prep` : null,
+  hasAmount(deadline) ? `${plural(Number(deadline.amount), PREP_UNIT)} of prep` : null,
 ].filter(Boolean).join(' + ');
 
 /** Plain-text recap for the review step. */

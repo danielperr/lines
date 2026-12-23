@@ -1,23 +1,20 @@
 // Converts between a milestone and the string values of the milestone sheet.
+// Prep is entered in hours only: `total` is hours of prep, `done` hours logged.
 
-import { PREP_PRESETS, validateMilestone } from './milestone.js';
+import { hoursPrep, toHoursPrep, validateMilestone } from './milestone.js';
 
-/** Form values for a milestone, or for a new one of `kind` (prep pre-filled from the kind's preset). */
+/** Form values for a milestone, or for a new one of `kind`. */
 export const draftFromMilestone = (milestone, kind = 'exam') => {
-  if (!milestone) {
-    const preset = PREP_PRESETS[kind];
-    return { kind, title: '', date: '', hasPrep: false, unit: preset.unit, total: '', done: '0', hoursPerUnit: String(preset.hoursPerUnit) };
-  }
-  const prep = milestone.prep ?? { ...PREP_PRESETS[milestone.kind], total: '', done: 0 };
+  if (!milestone) return { kind, title: '', date: '', hasPrep: false, total: '', done: '0', notes: '' };
+  const prep = toHoursPrep(milestone.prep ?? null);
   return {
     kind: milestone.kind,
     title: milestone.title,
     date: milestone.date,
-    hasPrep: Boolean(milestone.prep),
-    unit: prep.unit,
-    total: String(prep.total),
-    done: String(prep.done),
-    hoursPerUnit: String(prep.hoursPerUnit),
+    hasPrep: Boolean(prep),
+    total: prep ? String(prep.total) : '',
+    done: prep ? String(prep.done) : '0',
+    notes: milestone.notes ?? '',
   };
 };
 
@@ -25,10 +22,9 @@ const toNumber = (text) => (String(text).trim() === '' ? Number.NaN : Number(tex
 
 /** Returns { ok: true, milestone } or { ok: false, errors }. */
 export const milestoneFromDraft = (draft, id) => {
-  const prep = draft.hasPrep
-    ? { unit: draft.unit.trim(), total: toNumber(draft.total), done: toNumber(draft.done || '0'), hoursPerUnit: toNumber(draft.hoursPerUnit) }
-    : null;
-  const milestone = { id, kind: draft.kind, title: draft.title.trim(), date: draft.date, prep };
+  const prep = draft.hasPrep ? hoursPrep(toNumber(draft.total), toNumber(draft.done || '0')) : null;
+  const notes = (draft.notes ?? '').trim();
+  const milestone = { id, kind: draft.kind, title: draft.title.trim(), date: draft.date, prep, ...(notes ? { notes } : {}) };
   const errors = validateMilestone(milestone);
   return errors.length ? { ok: false, errors } : { ok: true, milestone };
 };

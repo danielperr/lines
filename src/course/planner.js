@@ -7,14 +7,28 @@ import { courseLectures, lectureJobs, summarizeLectures } from './lectures.js';
 import { prepJobs, summarizePrep } from './prep.js';
 import { dailyHours, slackCalculator } from './slack.js';
 import { SEVERITY, courseSignals, courseStatus } from './status.js';
-import { isDone } from './milestone.js';
+import { hasNotes, isDone } from './milestone.js';
 import { activeSnooze } from './snooze.js';
 import { todayTasks } from './today.js';
 
-const upcomingMilestonesOf = (course, todayIso) => course.milestones
-  .filter((m) => m.date >= todayIso && !isDone(m))
+const summarizeMilestones = (milestones, todayIso) => [...milestones]
   .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-  .map(({ id, kind, title, date }) => ({ id, kind, title, date, daysTo: daysBetween(todayIso, date) }));
+  .map((m) => ({
+    id: m.id,
+    kind: m.kind,
+    title: m.title,
+    date: m.date,
+    daysTo: daysBetween(todayIso, m.date),
+    hasNotes: hasNotes(m),
+    prep: m.prep ? { done: m.prep.done, total: m.prep.total } : null,
+  }));
+
+const upcomingMilestonesOf = (course, todayIso) =>
+  summarizeMilestones(course.milestones.filter((m) => m.date >= todayIso && !isDone(m)), todayIso);
+
+// Passed with prep left: still counts against the course, so it must stay visible.
+const overdueMilestonesOf = (course, prep, todayIso) =>
+  summarizeMilestones(course.milestones.filter((m) => m.date < todayIso && prep.some((p) => p.milestoneId === m.id)), todayIso);
 
 const nextPrepOf = (prep) => {
   const waiting = prep.find((p) => !p.inWindow);
@@ -37,6 +51,7 @@ const summarizeCourse = ({ course, lectures, prep }, slackAt, perDay, todayIso) 
     prep,
     nextMilestone,
     upcomingMilestones,
+    overdueMilestones: overdueMilestonesOf(course, prep, todayIso),
     nextPrep: nextPrepOf(prep),
     snoozedUntil: activeSnooze(course, todayIso),
   };

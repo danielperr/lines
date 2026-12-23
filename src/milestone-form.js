@@ -1,23 +1,27 @@
 // Wires the exam/assignment sheet. Values go through milestone-draft.js, which
 // does the conversion and validation.
 
-import { newId } from './dom.js';
-import { PREP_PRESETS } from './course/milestone.js';
+import { h, newId } from './dom.js';
 import { draftFromMilestone, milestoneFromDraft } from './course/milestone-draft.js';
 import { kindLabel } from './detail-model.js';
 
-const TEXT_FIELDS = ['kind', 'title', 'date', 'unit', 'total', 'done', 'hoursPerUnit'];
+const TEXT_FIELDS = ['kind', 'title', 'date', 'total', 'done', 'notes'];
 
-/** onSave(courseId, milestone); onDelete(courseId, milestoneId). */
-export const createMilestoneForm = ({ dialog, onSave, onDelete }) => {
+const courseChip = ({ id, name, color }) => h('label', { class: 'course-chip', dataset: { color } },
+  h('input', { type: 'radio', name: 'courseId', value: id }),
+  h('span', {}, name));
+
+/** onSave(courseId, milestone); onDelete(courseId, milestoneId); onNewCourse(). */
+export const createMilestoneForm = ({ dialog, onSave, onDelete, onNewCourse }) => {
   const form = dialog.querySelector('form');
   const $ = (selector) => form.querySelector(selector);
   const errorsEl = $('#milestone-errors');
   const titleEl = $('#milestone-dialog-title');
   const deleteBtn = $('#milestone-delete-btn');
+  const coursePicker = $('#milestone-course');
+  const chipsEl = $('#milestone-course-chips');
   let courseId = null;
   let editing = null;
-  let lastKind = 'exam';
 
   const readDraft = () => ({
     ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, form.elements[name].value])),
@@ -36,39 +40,55 @@ export const createMilestoneForm = ({ dialog, onSave, onDelete }) => {
     titleEl.textContent = editing ? `Edit ${kind.toLowerCase()}` : `New ${kind.toLowerCase()}`;
   };
 
-  /** For a new milestone, switching kind swaps in that kind's prep unit unless the user changed it. */
-  const onKindChange = (previousKind) => {
-    syncTitle();
-    if (editing || form.elements.unit.value !== PREP_PRESETS[previousKind].unit) return;
-    const preset = PREP_PRESETS[form.elements.kind.value];
-    form.elements.unit.value = preset.unit;
-    form.elements.hoursPerUnit.value = preset.hoursPerUnit;
+  const pickedChip = () => chipsEl.querySelector('input:checked');
+
+  /** Shows the course picker for `courses`, or hides it when the course is already known. */
+  const setCourses = (courses) => {
+    coursePicker.hidden = courses === null;
+    chipsEl.replaceChildren(...(courses ?? []).map(courseChip));
+    if (courses?.length === 1) chipsEl.querySelector('input').checked = true;
   };
 
-  const open = (forCourseId, milestone, kind = 'exam') => {
+  // The sheet takes the picked course's color.
+  const syncPickedCourse = () => {
+    const chip = pickedChip();
+    courseId = chip?.value ?? null;
+    if (chip) dialog.dataset.color = chip.closest('.course-chip').dataset.color;
+    else delete dialog.dataset.color;
+  };
+
+  const show = (forCourseId, milestone, kind, courses) => {
     courseId = forCourseId;
     editing = milestone ?? null;
     form.reset();
+    setCourses(courses);
+    if (courses) syncPickedCourse();
     errorsEl.textContent = '';
     fill(draftFromMilestone(editing, kind));
     deleteBtn.hidden = !editing;
-    lastKind = form.elements.kind.value;
     syncPrep();
     syncTitle();
     dialog.showModal();
   };
 
-  form.elements.kind.addEventListener('change', () => {
-    onKindChange(lastKind);
-    lastKind = form.elements.kind.value;
-  });
+  /** Edits `milestone`, or adds one of `kind`, in a known course. */
+  const open = (forCourseId, milestone, kind = 'exam') => show(forCourseId, milestone, kind, null);
+
+  /** Adds a deadline to one of `courses` ({ id, name, color }), picked in the form. */
+  const openForAnyCourse = (courses) => show(null, null, 'assignment', courses);
+
+  form.addEventListener('change', (e) => { if (e.target.name === 'kind') syncTitle(); });
+  chipsEl.addEventListener('change', syncPickedCourse);
+  $('#milestone-new-course').addEventListener('click', onNewCourse);
   form.elements.hasPrep.addEventListener('change', syncPrep);
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const result = milestoneFromDraft(readDraft(), editing?.id ?? newId());
-    if (!result.ok) {
-      errorsEl.textContent = result.errors.join(' ');
+    const errors = [...(courseId ? [] : ['Pick a course.']), ...(result.ok ? [] : result.errors)];
+    if (errors.length) {
+      errorsEl.textContent = errors.join(' ');
+      dialog.scrollTop = 0;
       return;
     }
     onSave(courseId, result.milestone);
@@ -81,5 +101,5 @@ export const createMilestoneForm = ({ dialog, onSave, onDelete }) => {
     onDelete(courseId, editing.id);
   });
 
-  return { open };
+  return { open, openForAnyCourse };
 };

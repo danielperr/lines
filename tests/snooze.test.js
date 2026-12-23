@@ -6,7 +6,7 @@ import {
 import { validateCourse } from '../src/course/course.js';
 import { parseState, serializeState } from '../src/course/store.js';
 import { planCourses } from '../src/course/planner.js';
-import { courseRow } from '../src/home-model.js';
+import { courseCard } from '../src/home-model.js';
 
 const TODAY = '2026-11-23';
 
@@ -121,6 +121,6 @@ test('a snoozed course still reports how far behind it is', () => {
 
 test('the course card mentions an active snooze', () => {
   const planned = plan([makeCourse({ snoozedUntil: '2026-11-30' })]).courses[0];
-  assert.equal(courseRow(planned, 'blue').snoozedUntil, '2026-11-30');
-  assert.equal(courseRow(plan([makeCourse()]).courses[0], 'blue').snoozedUntil, null);
+  assert.equal(courseCard(planned, 'blue', []).snoozedUntil, '2026-11-30');
+  assert.equal(courseCard(plan([makeCourse()]).courses[0], 'blue', []).snoozedUntil, null);
 });

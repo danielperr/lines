@@ -165,7 +165,7 @@ test('a course with no lectures gets its status from prep alone', () => {
 test('next milestone is the earliest one not yet past', () => {
   const milestones = [exam({ id: 'old', date: '2026-11-01' }), exam({ id: 'final', title: 'Final', date: '2027-01-10' }), exam()];
   const { nextMilestone } = only([makeCourse({ milestones })]);
-  assert.deepEqual(nextMilestone, { id: 'mid', kind: 'exam', title: 'Midterm', date: '2026-12-01', daysTo: 8 });
+  assert.deepEqual(nextMilestone, { id: 'mid', kind: 'exam', title: 'Midterm', date: '2026-12-01', daysTo: 8, hasNotes: false, prep: null });
 });
 
 test('upcoming milestones lists every one not yet past, soonest first', () => {
@@ -246,4 +246,22 @@ test('a done assignment\'s leftover prep no longer counts as work', () => {
 test('a course whose only deadline left is done can be all done', () => {
   const finished = makeCourse({ schedule: null, watched: 0, milestones: [assignment({ done: true })] });
   assert.equal(only([finished]).status, 'done');
+});
+
+test('upcoming milestones carry their prep progress', () => {
+  const milestones = [exam({ prep: prep({ unit: 'hours', total: 6, done: 2, hoursPerUnit: 1 }) }), exam({ id: 'quiz', title: 'Quiz' })];
+  const { upcomingMilestones } = only([makeCourse({ milestones })]);
+  assert.deepEqual(upcomingMilestones.map((m) => m.prep), [{ done: 2, total: 6 }, null]);
+});
+
+test('a passed milestone is overdue only while it has prep left', () => {
+  const milestones = [
+    exam({ id: 'left', date: '2026-11-20', prep: prep() }),
+    exam({ id: 'finished', date: '2026-11-19', prep: prep({ done: 1 }) }),
+    exam({ id: 'none', date: '2026-11-18' }),
+    exam({ id: 'handed-in', kind: 'assignment', date: '2026-11-17', prep: prep(), done: true }),
+  ];
+  const { overdueMilestones, upcomingMilestones } = only([makeCourse({ milestones })]);
+  assert.deepEqual(overdueMilestones.map((m) => [m.id, m.daysTo]), [['left', -3]]);
+  assert.deepEqual(upcomingMilestones, []);
 });

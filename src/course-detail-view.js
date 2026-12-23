@@ -6,7 +6,7 @@ import { h, formatDate, formatRelativeDays, formatShortDate } from './dom.js';
 import { canMarkDone, isDone } from './course/milestone.js';
 import { activeSnooze, defaultSnoozeUntil } from './course/snooze.js';
 import { courseTimeline } from './course/timeline.js';
-import { detailHeader, kindLabel, lectureLine, prepLine, splitTimeline, timelineRow } from './detail-model.js';
+import { detailHeader, kindLabel, lectureLine, notesPreview, prepLine, splitTimeline, timelineRow } from './detail-model.js';
 import { progressBar, stepButtons } from './view-parts.js';
 
 // Key for the two bar layers; the bar itself carries the spoken label.
@@ -39,13 +39,13 @@ const addLectureRow = (onAdd) => {
     h('button', { class: 'btn-plain', type: 'button', onClick: () => { if (input.value) onAdd(input.value); } }, 'Add'));
 };
 
-// Recordings not up yet? Keep this course out of Today for a while.
+// Recordings not up yet? Leave this course out of today's work for a while.
 const snoozeRow = (course, todayIso, actions) => {
   const until = activeSnooze(course, todayIso);
   if (until) {
     return h('li', { class: 'detail-row snooze-row' },
-      h('span', { class: 'detail-row-title' }, `Off Today until ${formatDate(until)}`),
-      h('button', { class: 'btn-plain', type: 'button', 'aria-label': `Put ${course.name} back on Today`, onClick: actions.unsnooze }, 'Resume'));
+      h('span', { class: 'detail-row-title' }, `Snoozed until ${formatDate(until)}`),
+      h('button', { class: 'btn-plain', type: 'button', 'aria-label': `Resume ${course.name}`, onClick: actions.unsnooze }, 'Resume'));
   }
   const input = h('input', {
     type: 'date', min: addDays(todayIso, 1), value: defaultSnoozeUntil(todayIso), 'aria-label': 'Snooze course until',
@@ -84,6 +84,13 @@ const doneCheck = (m, actions) => h('button', {
   onKeydown: (e) => e.stopPropagation(),
 }, isDone(m) ? '✓' : '');
 
+// Marks a milestone that has notes, with their first line as a teaser.
+const notesLine = (notes) => {
+  const preview = notesPreview(notes);
+  return preview && h('span', { class: 'detail-row-note notes-preview' },
+    h('span', { class: 'notes-icon', role: 'img', 'aria-label': 'Has notes:' }), preview);
+};
+
 const milestoneItem = (m, todayIso, actions) => {
   const days = daysBetween(todayIso, m.date);
   const done = isDone(m);
@@ -97,7 +104,8 @@ const milestoneItem = (m, todayIso, actions) => {
   h('div', { class: 'detail-row-text' },
     h('span', { class: 'detail-row-title' }, m.title),
     h('span', { class: 'detail-row-note' }, `${kindLabel(m.kind)} · ${formatDate(m.date)} (${formatRelativeDays(days)})`),
-    m.prep && !done ? h('span', { class: 'detail-row-note' }, prepLine(m.prep)) : null),
+    m.prep && !done ? h('span', { class: 'detail-row-note' }, prepLine(m.prep)) : null,
+    notesLine(m.notes)),
   m.prep && !done ? stepButtons({
     minusLabel: `Undo one ${m.prep.unit.replace(/s$/, '')} of ${m.title} prep`,
     plusLabel: `Mark one ${m.prep.unit.replace(/s$/, '')} of ${m.title} prep done`,
