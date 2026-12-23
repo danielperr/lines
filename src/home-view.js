@@ -1,156 +1,100 @@
-// Home screen: today's tasks as one colored card per course, then the
-// course list as tinted cards. Colors come in as a course id → key map.
-import { h, formatDate, formatHours, formatRelativeDays } from './dom.js';
-import { courseRow, homeStatus, todayCards, todaySummary } from './home-model.js';
-import { catchUp, upcomingDeadlines } from './home-stats.js';
+// Home screen: one card per course, nearest deadline first. Each card holds the
+// course's lecture progress and its deadlines; with three or more, the later
+// ones fold into a drawer. Colors come in as a course id → key map.
+import { h, formatDate } from './dom.js';
+import { courseCard, coursesByDeadline } from './home-model.js';
 import { progressBar } from './view-parts.js';
 import { COLOR_KEYS } from './course/color.js';
 import { celebrate, celebrationSpot } from './celebrate.js';
 
-const summaryBar = (plan, weeklyHours, onSettings) => {
-  const count = plan.courses.length;
-  const status = homeStatus(plan.courses);
-  return h('div', { class: 'summary' },
-    h('span', { class: 'summary-text' }, todaySummary(plan.today) ?? `${count} course${count === 1 ? '' : 's'}`),
-    h('span', { class: `pill status-${status.status}` }, status.text),
-    h('button', { class: 'btn-plain summary-hours', type: 'button', onClick: onSettings }, `${weeklyHours}h / week`));
+// Which drawers are open survives redraws and reloads (a list of course ids).
+const DRAWERS_KEY = 'home.openDrawers';
+const readOpenDrawers = () => {
+  try {
+    const ids = JSON.parse(localStorage.getItem(DRAWERS_KEY));
+    return Array.isArray(ids) ? ids : [];
+  } catch { return []; }
 };
-
-const lectureWord = (n) => `${n} lecture${n === 1 ? '' : 's'}`;
-
-const statTile = ({ label, value, detail, color, status }) => h('div', {
-  class: `stat${status ? ` status-${status}` : ''}`,
-  dataset: color ? { color } : {},
-},
-  h('span', { class: 'stat-label' }, label),
-  h('span', { class: 'stat-value' }, value),
-  h('span', { class: 'stat-detail' }, detail));
-
-// The upcoming list's open/closed state survives redraws and reloads.
-const UPCOMING_OPEN_KEY = 'home.upcomingOpen';
-const readUpcomingOpen = () => { try { return localStorage.getItem(UPCOMING_OPEN_KEY) === '1'; } catch { return false; } };
-const saveUpcomingOpen = (open) => { try { localStorage.setItem(UPCOMING_OPEN_KEY, open ? '1' : '0'); } catch { /* private mode */ } };
+const saveDrawer = (courseId, open) => {
+  const others = readOpenDrawers().filter((id) => id !== courseId);
+  try { localStorage.setItem(DRAWERS_KEY, JSON.stringify(open ? [...others, courseId] : others)); } catch { /* private mode */ }
+};
 
 // Positions are read before the change redraws the screen; the effect plays after.
-const celebrateTask = (button, runTask) => {
+const celebrateTap = (button, run, text) => {
   const spot = celebrationSpot(button);
-  runTask();
-  celebrate(spot);
+  run();
+  celebrate(spot, text);
 };
 
-// Empty round tick, like the course view's; marking done takes the row away.
-const markDoneButton = (deadline, onDone) => h('button', {
+// ---- Course header: opens the course, +1 marks a lecture watched ----
+
+const lecturePlus = (card, onWatch) => (card.lectures.canPlus
+  ? h('button', { class: 'card-plus', type: 'button', 'aria-label': card.lectures.plusLabel, onClick: (e) => celebrateTap(e.currentTarget, () => onWatch(card.id)) }, '+1')
+  : h('span', { class: 'card-plus-done', 'aria-hidden': 'true' }, '✓'));
+
+const cardHead = (card, actions) => h('div', { class: 'card-head' },
+  h('button', { class: 'card-open', type: 'button', 'aria-label': `${card.label} Open course.`, onClick: () => actions.openCourse(card.id) },
+    h('span', { class: 'card-title' },
+      h('span', { class: 'course-name' }, card.name),
+      card.lectures ? h('span', { class: `card-lectures status-${card.lectures.status}` }, card.lectures.text) : null),
+    card.lectures ? progressBar(card.lectures.progress) : null,
+    card.snoozedUntil ? h('span', { class: 'card-note' }, `Snoozed until ${formatDate(card.snoozedUntil)}`) : null),
+  card.lectures ? lecturePlus(card, actions.watch) : null);
+
+// ---- Deadlines ----
+
+const doneButton = (card, deadline, onDone) => h('button', {
   class: 'done-check',
   type: 'button',
   'aria-label': `Mark ${deadline.title} as done`,
   title: 'Mark as done',
-  onClick: (e) => celebrateTask(e.currentTarget, () => onDone(deadline.courseId, deadline.milestoneId)),
+  onClick: (e) => celebrateTap(e.currentTarget, () => onDone(card.id, deadline.id), 'Done'),
 });
 
-const deadlineRow = (deadline, colors, onDone) => h('li', { class: 'upcoming-row', dataset: { color: colors.get(deadline.courseId) } },
-  h('span', { class: 'course-dot', 'aria-hidden': 'true' }),
-  h('span', { class: 'upcoming-text' },
-    h('span', { class: 'upcoming-title' }, deadline.title,
-      deadline.hasNotes ? h('span', { class: 'notes-icon', role: 'img', 'aria-label': 'Has notes', title: 'Has notes' }) : null),
-    h('span', { class: 'upcoming-course' }, deadline.courseName)),
-  h('span', { class: 'upcoming-when' }, `${formatDate(deadline.date)} (${formatRelativeDays(deadline.daysTo)})`),
-  // An exam gets a blank of the same width so the dates stay in one column.
-  deadline.canMarkDone ? markDoneButton(deadline, onDone) : h('span', { class: 'done-check-space', 'aria-hidden': 'true' }));
+const deadlineRow = (card, deadline, open, actions) => h('li', { class: 'deadline', dataset: { folded: deadline.folded ? '1' : '' }, hidden: deadline.folded && !open },
+  h('span', { class: 'deadline-lead' }, deadline.canMarkDone ? doneButton(card, deadline, actions.markDone) : 'Exam'),
+  h('button', { class: 'deadline-open', type: 'button', title: 'Edit', onClick: () => actions.editDeadline(card.id, deadline.id) },
+    h('span', { class: 'deadline-text' },
+      h('span', { class: 'deadline-top' },
+        h('span', { class: 'deadline-title' }, deadline.title),
+        deadline.hasNotes ? h('span', { class: 'notes-icon', role: 'img', 'aria-label': 'Has notes', title: 'Has notes' }) : null,
+        deadline.tag ? h('span', { class: `tag status-${deadline.tag.status}` }, deadline.tag.text) : null),
+      h('span', { class: 'deadline-sub' }, deadline.prepText)),
+    h('span', { class: 'deadline-when' },
+      h('span', { class: 'deadline-days' }, deadline.when),
+      h('span', { class: 'deadline-sub' }, formatDate(deadline.date))),
+    h('span', { class: 'chevron', 'aria-hidden': 'true' })));
 
-// Full-width card: the soonest deadline always shows; the rest fold under a toggle.
-const upcomingSection = (courses, colors, onDone) => {
-  const [first, ...rest] = upcomingDeadlines(courses);
-  if (!first) {
-    return h('section', { class: 'upcoming', 'aria-label': 'Upcoming deadlines' },
-      h('span', { class: 'stat-label' }, 'Upcoming'),
-      h('p', { class: 'upcoming-empty muted' }, 'No exams or assignments left'));
-  }
-  return h('section', { class: 'upcoming', 'aria-label': 'Upcoming deadlines' },
-    h('span', { class: 'stat-label' }, 'Upcoming'),
-    h('ul', { class: 'upcoming-list' }, deadlineRow(first, colors, onDone)),
-    rest.length ? h('details', {
-      class: 'upcoming-more',
-      open: readUpcomingOpen(),
-      onToggle: (e) => saveUpcomingOpen(e.currentTarget.open),
-    },
-      h('summary', {}, `${rest.length} more`),
-      h('ul', { class: 'upcoming-list' }, rest.map((d) => deadlineRow(d, colors, onDone)))) : null);
+/** Shows or hides the folded rows in place, so the list keeps its date order. */
+const drawerButton = (card, list, startsOpen) => {
+  const button = h('button', { class: 'drawer', type: 'button' });
+  const show = (open) => {
+    list.querySelectorAll('[data-folded="1"]').forEach((row) => { row.hidden = !open; });
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Show less' : card.drawerText;
+  };
+  show(startsOpen);
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    show(open);
+    saveDrawer(card.id, open);
+  });
+  return button;
 };
 
-const catchUpTile = (backlog) => (backlog.lectures > 0
-  ? statTile({
-    label: 'To catch up',
-    value: formatHours(backlog.hours),
-    detail: `${lectureWord(backlog.lectures)} out, not watched`,
-    status: 'behind',
-  })
-  : statTile({ label: 'To catch up', value: 'Caught up', detail: 'Every lecture out is watched', status: 'ok' }));
-
-// The lecture backlog tile under the upcoming deadlines; absent with no lectures.
-const statsRow = (courses) => {
-  const backlog = catchUp(courses);
-  return backlog ? h('div', { class: 'stats' }, catchUpTile(backlog)) : null;
+const deadlineList = (card, open, actions) => {
+  if (!card.deadlines.length) return [];
+  const list = h('ul', { class: 'deadline-list' }, card.deadlines.map((d) => deadlineRow(card, d, open, actions)));
+  return [list, card.drawerText ? drawerButton(card, list, open) : null];
 };
 
-const taskItem = (row, onTask) => h('li', { class: 'task' },
-  h('div', { class: 'task-text' },
-    h('span', { class: 'task-title' }, row.title),
-    h('span', { class: 'task-detail' }, row.detail)),
-  h('button', { class: 'step plus task-done', type: 'button', 'aria-label': row.plusLabel, onClick: (e) => celebrateTask(e.currentTarget, () => onTask(row.action)) }, '+1'));
+const courseItem = (card, open, actions) => h('li', {
+  class: 'course-card',
+  dataset: { courseId: card.id, color: card.color, today: card.hasWorkToday ? '1' : '' },
+}, cardHead(card, actions), deadlineList(card, open, actions));
 
-const todayCard = (card, onTask) => h('section', { class: 'today-card', dataset: { color: card.color, courseId: card.courseId }, 'aria-label': card.courseName },
-  h('div', { class: 'today-card-head' },
-    h('h3', { class: 'today-card-name' }, card.courseName),
-    card.hoursText ? h('span', { class: 'today-card-hours' }, card.hoursText) : null),
-  h('ul', { class: 'today-card-tasks' }, card.rows.map((row) => taskItem(row, onTask))));
-
-const todaySection = (tasks, colors, onTask) => {
-  const cards = todayCards(tasks, colors);
-  return h('section', { class: 'today-section', 'aria-label': 'Today' },
-    cards.length
-      ? cards.map((card) => todayCard(card, onTask))
-      : h('p', { class: 'list list-empty muted' }, 'Nothing to do today. You\'re caught up.'));
-};
-
-const milestoneLine = ({ title, date, daysTo }) => `${title} · ${formatDate(date)} (${formatRelativeDays(daysTo)})`;
-
-const openOnKey = (onOpen, id) => (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onOpen(id); }
-};
-
-const courseItem = (course, color, onOpen) => {
-  const row = courseRow(course, color);
-  const meta = [
-    row.milestone ? milestoneLine(row.milestone) : null,
-    row.snoozedUntil ? `Snoozed until ${formatDate(row.snoozedUntil)}` : null,
-    row.prepNotice ? `${row.prepNotice.title} prep starts ${formatDate(row.prepNotice.opensOn)}` : null,
-    row.lecturesText,
-  ].filter(Boolean);
-  return h('li', {
-    class: `course-card status-${row.status}`,
-    role: 'button',
-    tabindex: 0,
-    'aria-label': `${row.label} Open course.`,
-    dataset: { courseId: row.id, color: row.color },
-    onClick: () => onOpen(row.id),
-    onKeydown: openOnKey(onOpen, row.id),
-  },
-    h('div', { class: 'course-top' },
-      h('span', { class: 'course-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'course-name' }, row.name),
-      h('span', { class: 'pill' }, row.pillText)),
-    row.signals.length
-      ? h('div', { class: 'course-signals' }, row.signals.map((s) => h('span', { class: `status-${s.status}` }, s.text)))
-      : null,
-    row.progress === null ? null : progressBar(row.progress),
-    meta.length ? h('div', { class: 'course-meta' }, meta.map((line) => h('span', {}, line))) : null);
-};
-
-const coursesSection = (courses, colors, onAddCourse, onOpen) => h('section', { class: 'courses-section', 'aria-label': 'Courses' },
-  h('div', { class: 'section-head' },
-    h('h2', { class: 'section-title' }, 'Courses'),
-    h('button', { class: 'btn-plain', type: 'button', onClick: onAddCourse }, '+ Course')),
-  h('ul', { class: 'course-list' }, courses.map((course) => courseItem(course, colors.get(course.id), onOpen))));
+// ---- First run ----
 
 // Decorative: a row of the course colors hints at what the app will look like.
 const paletteRow = () => h('div', { class: 'welcome-palette', 'aria-hidden': 'true' },
@@ -167,17 +111,18 @@ const welcome = (onAddCourse, onImport) => h('div', { class: 'empty welcome' },
 
 /**
  * `colors`: Map of course id → color key (see colorsById).
- * `actions`: { task(action), addCourse(), settings(), openCourse(id), importBackup() }.
+ * `actions`: { watch(courseId), markDone(courseId, id), editDeadline(courseId, id),
+ *   openCourse(id), addCourse(), importBackup() }.
  */
-export const renderHome = (root, { plan, colors, weeklyHours, actions }) => {
-  const sections = plan.courses.length === 0
-    ? [welcome(actions.addCourse, actions.importBackup)]
-    : [
-      summaryBar(plan, weeklyHours, actions.settings),
-      upcomingSection(plan.courses, colors, actions.markDone),
-      statsRow(plan.courses),
-      todaySection(plan.today, colors, actions.task),
-      coursesSection(plan.courses, colors, actions.addCourse, actions.openCourse),
-    ];
-  root.replaceChildren(...sections.filter(Boolean));
+export const renderHome = (root, { plan, colors, actions }) => {
+  if (plan.courses.length === 0) {
+    root.replaceChildren(welcome(actions.addCourse, actions.importBackup));
+    return;
+  }
+  const open = readOpenDrawers();
+  const cards = coursesByDeadline(plan.courses).map((c) => courseCard(c, colors.get(c.id), plan.today));
+  root.replaceChildren(
+    h('ul', { class: 'course-list', 'aria-label': 'Courses' }, cards.map((card) => courseItem(card, open.includes(card.id), actions))),
+    h('button', { class: 'add-course', type: 'button', onClick: actions.addCourse }, '+ Add course'),
+  );
 };

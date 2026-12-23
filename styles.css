@@ -148,7 +148,8 @@ button:disabled { cursor: default; }
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
 }
-.app-header h1 { max-width: 640px; margin: 0 auto; font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.app-header-row { display: flex; align-items: center; justify-content: space-between; max-width: calc(640px - 2 * var(--gutter)); margin: 0 auto; }
+.app-header h1 { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
 
 main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid; gap: 12px; }
 
@@ -176,39 +177,8 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
   padding: 0 14px;
   min-height: 34px;
 }
+.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; padding: 0; border: 0; background: none; color: var(--text); }
 .btn-plain.destructive { color: var(--behind); }
-
-/* ---- Summary and section heads ---- */
-
-.summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-sub); color: var(--muted); }
-.summary .summary-hours { margin-left: auto; }
-
-/* Upcoming deadlines: soonest always shown, the rest in a remembered <details>. */
-.upcoming { display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-group); background: var(--surface); box-shadow: var(--shadow-card); }
-.upcoming-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.upcoming-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--course-tint); }
-.upcoming-text { flex: 1; min-width: 0; display: grid; }
-.upcoming-title { font-weight: 700; color: var(--course-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
-.upcoming-course, .upcoming-when { font-size: var(--text-foot); color: var(--muted); unicode-bidi: plaintext; }
-.upcoming-when { flex: none; text-align: end; font-variant-numeric: tabular-nums; }
-.done-check-space { flex: none; width: 28px; }
-.upcoming-empty { margin: 0; font-size: var(--text-sub); }
-.upcoming-more summary { cursor: pointer; padding: 4px 2px; font-size: var(--text-sub); font-weight: 600; color: var(--muted); }
-.upcoming-more[open] summary { margin-bottom: 6px; }
-
-/* Stat tile: lecture backlog. */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-.stat { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--radius-group); background: var(--surface); box-shadow: var(--shadow-card); }
-.stat[data-color] { background: var(--course-tint); box-shadow: none; }
-.stat-label { font-size: var(--text-foot); font-weight: 700; color: var(--muted); }
-.stat-value { font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.15; color: var(--course-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
-.stat[class*="status-"] .stat-value { color: var(--status); }
-.stat-detail { font-size: var(--text-foot); color: var(--muted); overflow-wrap: anywhere; unicode-bidi: plaintext; }
-
-.section-head { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
-.section-head + .course-list { margin-top: 12px; }
-.section-title { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; margin-top: 12px; }
-.section-head .section-title { margin-top: 0; }
 
 /* ---- Status ---- */
 
@@ -279,59 +249,46 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .list-empty { padding: 14px var(--gutter); font-size: var(--text-sub); }
 .list > li + li { border-top: var(--hairline) solid var(--separator); }
 
-.task { display: flex; align-items: center; gap: 12px; min-height: var(--row-height); padding: 8px 0; }
-.task-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.task-title { font-size: var(--text-body); font-weight: 600; overflow-wrap: anywhere; }
-.task-detail { font-size: var(--text-foot); color: var(--muted); unicode-bidi: plaintext; }
-.task-done { background: var(--fill); border-radius: var(--radius-pill); }
-
-/* Today: one solid card per course. Everything inside reads --course-on. */
-.today-section { display: grid; gap: 10px; }
-.today-card {
-  background: var(--course-solid);
-  color: var(--course-on);
-  border-radius: var(--radius-card);
-  padding: 14px var(--gutter) 6px;
-  box-shadow: var(--shadow-card);
-}
-.today-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.today-card-name { font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; unicode-bidi: plaintext; }
-.today-card-hours {
-  flex: none;
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--course-tint);
-  color: var(--course-ink);
-  font-size: var(--text-foot);
-  font-weight: 700;
-}
-.today-card-tasks { list-style: none; margin: 4px 0 0; padding: 0; }
-.today-card .task + .task { border-top: 1px solid color-mix(in srgb, var(--course-on) 20%, transparent); }
-.today-card .task-detail { color: inherit; font-weight: 500; }
-/* Chips on the solid card use the tint/ink pair, whose contrast is tested. */
-.today-card .task-done { background: var(--course-tint); color: var(--course-ink); }
-.today-card :focus-visible { outline-color: var(--course-on); }
-
-/* Course list: tinted cards; text uses --course-ink, which passes on the tint. */
-.course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.course-card {
-  display: grid;
-  gap: 8px;
-  padding: 14px var(--gutter);
-  border-radius: var(--radius-card);
-  background: var(--course-tint);
-  color: var(--course-ink);
-  cursor: pointer;
-}
-.course-top { display: flex; align-items: center; gap: 8px; }
-.course-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--course-solid); }
-.course-name { flex: 1; min-width: 0; font-size: var(--text-body); font-weight: 700; color: var(--text); overflow-wrap: anywhere; unicode-bidi: plaintext; }
-.course-card .pill { flex: none; background: var(--surface); }
-.course-card.status-done .pill { color: var(--muted); }
-.course-signals { display: grid; gap: 2px; font-size: var(--text-foot); font-weight: 700; }
-.course-signals > span { color: var(--status); }
+/* Course cards: a tinted header (lecture progress) over a list of deadlines. */
+.course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; align-items: start; }
+.course-card { min-width: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 14px 8px var(--gutter); background: var(--course-tint); color: var(--course-ink); }
+.card-open { flex: 1; min-width: 0; min-height: 44px; display: grid; align-content: center; gap: 7px; padding: 0; border: 0; background: none; color: inherit; text-align: start; }
+.card-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.course-name { min-width: 0; font-size: var(--text-body); font-weight: 800; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.card-lectures { font-size: var(--text-foot); font-weight: 700; color: var(--status); }
+.card-note { font-size: var(--text-foot); }
 .course-card .progress { --bar-track: color-mix(in srgb, var(--course-ink) 12%, transparent); }
-.course-meta { display: grid; gap: 2px; font-size: var(--text-foot); font-variant-numeric: tabular-nums; }
+.card-plus, .card-plus-done { flex: none; display: grid; place-items: center; width: 52px; height: 44px; font-weight: 800; }
+.card-plus { padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--course-ink); }
+
+.deadline-list { list-style: none; margin: 0; padding: 0; }
+.deadline { display: flex; align-items: center; min-height: 54px; padding-inline-end: 14px; }
+.deadline + .deadline, .drawer { border-top: var(--hairline) solid var(--separator); }
+.deadline-lead { flex: none; display: grid; place-items: center; width: 48px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.deadline-open { flex: 1; min-width: 0; min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 6px 0; border: 0; background: none; color: inherit; text-align: start; }
+.deadline-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.deadline-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.deadline-title { min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.deadline-top .notes-icon { margin-inline-start: 0; }
+.deadline-sub { font-size: var(--text-foot); color: var(--muted); }
+.deadline-when { flex: none; display: grid; gap: 2px; text-align: end; font-variant-numeric: tabular-nums; }
+.deadline-days { font-size: var(--text-sub); font-weight: 700; }
+.chevron { flex: none; width: 8px; height: 8px; margin-inline-end: 2px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.tag { padding: 2px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--status) 12%, transparent); color: var(--status); font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* Drawer: folds a course's later deadlines. */
+.drawer { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; border-width: var(--hairline) 0 0; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+.drawer::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.drawer[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+
+.add-course { min-height: 52px; border: 1.5px dashed var(--faint); border-radius: var(--radius-card); background: none; color: var(--muted); font-size: var(--text-sub); font-weight: 700; }
+
+@media (min-width: 900px) {
+  .app-header-row { max-width: calc(1040px - 2 * var(--gutter)); }
+  main { max-width: 1040px; }
+  .course-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
 
 /* ---- Course detail sheet ---- */
 
@@ -452,21 +409,21 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .timeline-today::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: var(--course-solid); }
 
 
-/* ---- Floating add button ---- */
+/* ---- Floating "+ Deadline" button: bottom center, in reach of either thumb ---- */
 
 .fab {
   position: fixed;
-  right: 20px;
+  left: 50%;
   bottom: calc(20px + env(safe-area-inset-bottom));
-  width: 60px;
-  height: 60px;
-  border-radius: var(--radius-card);
+  transform: translateX(-50%);
+  min-height: 56px;
+  padding: 0 28px;
   border: 0;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 32px;
-  font-weight: 400;
-  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
   box-shadow: var(--shadow-float);
 }
 
@@ -475,8 +432,10 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter); display: grid
 .toast {
   position: fixed;
   left: var(--gutter);
-  right: 92px;
-  bottom: calc(26px + env(safe-area-inset-bottom));
+  right: var(--gutter);
+  max-width: 608px;
+  margin-inline: auto !important;
+  bottom: calc(88px + env(safe-area-inset-bottom)); /* above the + Deadline button */
   margin: 0;
   background: var(--accent);
   color: var(--on-accent);
@@ -776,6 +735,28 @@ input[type="date"]::-webkit-date-and-time-value { text-align: end; margin: 0; }
 .day-toggle input:checked + span { background: var(--course-solid); color: var(--course-on); font-weight: 700; }
 .day-toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* ---- Segmented control: two or more radios in one pill ---- */
+
+.segmented { display: flex; gap: 4px; margin: 8px 0; padding: 4px; border: 0; border-radius: var(--radius-pill); background: var(--fill); min-width: 0; }
+.segmented label { position: relative; flex: 1; }
+.segmented input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segmented span { display: grid; place-items: center; min-height: 40px; border-radius: var(--radius-pill); font-size: var(--text-sub); font-weight: 700; }
+.segmented input:checked + span { background: var(--sheet-group); box-shadow: var(--shadow-card); }
+@media (prefers-color-scheme: dark) { .segmented input:checked + span { background: var(--fill-strong); } }
+.segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Course chips: pick the course for a new deadline ---- */
+
+.course-chips, #milestone-course-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#milestone-course-chips { display: contents; }
+.course-chip { position: relative; max-width: 100%; }
+.course-chip input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.course-chip span, .chip-new { display: grid; align-items: center; min-height: 44px; padding: 4px 16px; border-radius: var(--radius-pill); font-size: var(--text-sub); font-weight: 700; }
+.course-chip span { background: var(--course-tint); color: var(--course-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.course-chip input:checked + span { background: var(--course-solid); color: var(--course-on); }
+.course-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip-new { border: 1.5px dashed var(--faint); background: none; color: var(--muted); }
+
 /* ---- Color swatches: a radio group of course-colored dots ---- */
 
 .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; justify-items: center; }
@@ -820,7 +801,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: end; margin: 0; }
 
 /* User-entered text may be Hebrew/Arabic: let each line pick its own direction. */
 .wizard-summary-title, .wizard-deadline input[name="title"] { unicode-bidi: plaintext; }
-.course-name, .task-title, .detail-row-title, .timeline-title { text-align: start; }
+.course-name, .deadline-title, .detail-row-title, .timeline-title { text-align: start; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

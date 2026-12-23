@@ -5,7 +5,7 @@ import { draftFromMilestone, milestoneFromDraft } from '../src/course/milestone-
 import { notesPreview } from '../src/detail-model.js';
 import { parseState } from '../src/course/store.js';
 import { planCourses } from '../src/course/planner.js';
-import { upcomingDeadlines } from '../src/home-stats.js';
+import { courseCard } from '../src/home-model.js';
 
 const hw = (overrides = {}) => ({ id: 'hw', kind: 'assignment', title: 'HW1', date: '2026-12-20', prep: null, ...overrides });
 
@@ -81,11 +81,11 @@ test('blank or non-text notes are dropped on load', () => {
   assert.equal('notes' in parseState(stateWith(hw({ notes: 7 }))).state.courses[0].milestones[0], false);
 });
 
-// ---- Upcoming ----
+// ---- Home ----
 
-test('upcoming deadlines say which ones have notes', () => {
+test('deadlines on the home screen say which ones have notes', () => {
   const course = { id: 'c', name: 'Algebra', schedule: null, watched: 0, milestones: [hw({ notes: 'Groups of two.' }), hw({ id: 'q', title: 'Quiz', kind: 'exam' })] };
   const [planned] = planCourses({ weeklyHours: 20, courses: [course] }, '2026-12-01').courses;
-  const rows = upcomingDeadlines([planned]);
+  const rows = courseCard(planned, 'teal', []).deadlines;
   assert.deepEqual(rows.map((r) => [r.title, r.hasNotes]), [['HW1', true], ['Quiz', false]]);
 });

@@ -39,13 +39,13 @@ const addLectureRow = (onAdd) => {
     h('button', { class: 'btn-plain', type: 'button', onClick: () => { if (input.value) onAdd(input.value); } }, 'Add'));
 };
 
-// Recordings not up yet? Keep this course out of Today for a while.
+// Recordings not up yet? Leave this course out of today's work for a while.
 const snoozeRow = (course, todayIso, actions) => {
   const until = activeSnooze(course, todayIso);
   if (until) {
     return h('li', { class: 'detail-row snooze-row' },
-      h('span', { class: 'detail-row-title' }, `Off Today until ${formatDate(until)}`),
-      h('button', { class: 'btn-plain', type: 'button', 'aria-label': `Put ${course.name} back on Today`, onClick: actions.unsnooze }, 'Resume'));
+      h('span', { class: 'detail-row-title' }, `Snoozed until ${formatDate(until)}`),
+      h('button', { class: 'btn-plain', type: 'button', 'aria-label': `Resume ${course.name}`, onClick: actions.unsnooze }, 'Resume'));
   }
   const input = h('input', {
     type: 'date', min: addDays(todayIso, 1), value: defaultSnoozeUntil(todayIso), 'aria-label': 'Snooze course until',
