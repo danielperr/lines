@@ -1,4 +1,4 @@
-// The +1 celebration on a Today card: confetti from the button, a ring pulse,
+// The +1 celebration on a course card: confetti from the button, a ring pulse,
 // a floating "+1" chip, and a sheen with a small pop on the card. A +1 redraws
 // the home screen, so everything is drawn on a fixed layer from positions taken
 // before the redraw. Purely decorative: aria-hidden and pointer-events: none.
@@ -17,11 +17,12 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 
 /** Positions to celebrate from, read before the +1 redraws the screen. */
 export const celebrationSpot = (button) => {
-  const card = button.closest('.today-card');
+  const card = button.closest('.course-card');
   return {
     button: button.getBoundingClientRect(),
     courseId: card?.dataset.courseId ?? null,
     color: card?.dataset.color ?? null,
+    hadWorkToday: card?.dataset.today === '1',
   };
 };
 
@@ -90,19 +91,19 @@ const keepInView = (el, x) => {
 };
 
 const findCard = (courseId) => (courseId
-  ? document.querySelector(`.today-card[data-course-id="${CSS.escape(courseId)}"]`)
+  ? document.querySelector(`.course-card[data-course-id="${CSS.escape(courseId)}"]`)
   : null);
 
-/** Plays the celebration for a +1 tapped at `spot` (see celebrationSpot), after the redraw. */
-export const celebrate = (spot) => {
+/** Plays the celebration for a tap at `spot` (see celebrationSpot), after the redraw. `text` goes on the chip. */
+export const celebrate = (spot, text = '+1') => {
   if (typeof document.body.animate !== 'function') return;
   const origin = center(spot.button);
   const card = findCard(spot.courseId);
-  const cleared = spot.courseId !== null && !card;
+  const cleared = spot.hadWorkToday && card?.dataset.today !== '1';
   const still = prefersReducedMotion();
   const layer = h('div', { class: 'celebration', 'aria-hidden': 'true' });
 
-  const label = chip(origin, spot.color, cleared ? 'Done for today' : '+1', still);
+  const label = chip(origin, spot.color, cleared ? 'Done for today' : text, still);
   if (still) {
     layer.append(label);
   } else {

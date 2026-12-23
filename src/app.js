@@ -14,7 +14,8 @@ import { createCourseWizard } from './course-wizard-form.js';
 import { renderHome } from './home-view.js';
 import { createMilestoneForm } from './milestone-form.js';
 import { registerOffline } from './offline.js';
-import { enableSwipeToClose } from './sheet-swipe.js';
+import { isClosing } from './sheet-motion.js';
+import { enableSwipeToClose, requestClose } from './sheet-swipe.js';
 import { enableBackdropClose } from './sheet-backdrop.js';
 import { createToast } from './toast.js';
 import { createUndo } from './undo.js';
@@ -24,6 +25,7 @@ const $ = (selector) => document.querySelector(selector);
 const root = $('#app');
 const settingsDialog = $('#settings-dialog');
 const settingsForm = $('#settings-form');
+const addDeadlineButton = $('#add-btn');
 
 let state = null;
 const UNDO_MS = 6000;
@@ -40,7 +42,8 @@ const toast = (message) => {
 
 const render = () => {
   const plan = planCourses(state, localTodayIso());
-  renderHome(root, { plan, colors: colorsById(state.courses), weeklyHours: state.weeklyHours, actions });
+  renderHome(root, { plan, colors: colorsById(state.courses), actions });
+  addDeadlineButton.hidden = state.courses.length === 0;
   renderDetail(plan);
 };
 
@@ -113,10 +116,10 @@ const snooze = (courseId, untilIso) => {
     return;
   }
   changeCourse(courseId, (c) => snoozeCourse(c, untilIso, localTodayIso()),
-    (c) => `${c.name}: off Today until ${formatDate(untilIso)}`);
+    (c) => `${c.name}: snoozed until ${formatDate(untilIso)}`);
 };
 
-const unsnooze = (courseId) => changeCourse(courseId, unsnoozeCourse, (c) => `${c.name}: back on Today`);
+const unsnooze = (courseId) => changeCourse(courseId, unsnoozeCourse, (c) => `${c.name}: no longer snoozed`);
 
 const saveMilestoneTo = (courseId, milestone) => changeCourse(courseId, (c) => saveMilestone(c, milestone),
   () => `Saved "${milestone.title}"`);
@@ -133,17 +136,12 @@ const deleteCourse = (courseId) => {
   commitUndoable({ ...state, courses: state.courses.filter((c) => c.id !== courseId) }, `Deleted "${course.name}"`);
 };
 
-/** +1 from a Today row. */
-const doTask = (action) => (action.kind === 'lectures'
-  ? watch(action.courseId, 1)
-  : prepStep(action.courseId, action.milestoneId, 1));
-
 // ---- Course detail, milestone and edit sheets ----
 
 const detailDialog = $('#course-detail');
 let detailCourseId = null;
 
-const milestoneForm = createMilestoneForm({ dialog: $('#milestone-dialog'), onSave: saveMilestoneTo, onDelete: deleteMilestone });
+const milestoneForm = createMilestoneForm({ dialog: $('#milestone-dialog'), onSave: saveMilestoneTo, onDelete: deleteMilestone, onNewCourse: () => leaveForNewCourse() });
 const markMilestoneClean = guardDialog($('#milestone-dialog'));
 
 const courseEditForm = createCourseEditForm({
@@ -163,11 +161,27 @@ const openMilestone = (courseId, milestone, kind) => {
   markMilestoneClean();
 };
 
+// From the home screen: the form asks which course the deadline is for.
+const addDeadline = () => {
+  const colors = colorsById(state.courses);
+  milestoneForm.openForAnyCourse(state.courses.map(({ id, name }) => ({ id, name, color: colors.get(id) })));
+  markMilestoneClean();
+};
+
+/** "+ New course" in the deadline form: the course wizard also takes deadlines. */
+const leaveForNewCourse = () => {
+  const dialog = $('#milestone-dialog');
+  requestClose(dialog);
+  if (!dialog.open || isClosing(dialog)) actions.addCourse();
+};
+
+const editMilestone = (courseId, id) => openMilestone(courseId, findCourse(courseId)?.milestones.find((m) => m.id === id));
+
 const detailActions = (courseId) => ({
   watch: (delta) => watch(courseId, delta),
   stepPrep: (milestoneId, delta) => prepStep(courseId, milestoneId, delta),
   setDone: (milestoneId, done) => markDone(courseId, milestoneId, done),
-  editMilestone: (id) => openMilestone(courseId, findCourse(courseId)?.milestones.find((m) => m.id === id)),
+  editMilestone: (id) => editMilestone(courseId, id),
   addMilestone: (kind) => openMilestone(courseId, null, kind),
   cancelLecture: (iso) => lectureChange(courseId, iso, 'cancel'),
   addLecture: (iso) => lectureChange(courseId, iso, 'add'),
@@ -286,15 +300,16 @@ const markSettingsClean = guardDialog(settingsDialog);
 const markCourseClean = guardDialog($('#course-dialog'));
 
 const actions = {
-  task: doTask,
+  watch: (courseId) => watch(courseId, 1),
   markDone: (courseId, milestoneId) => markDone(courseId, milestoneId, true),
+  editDeadline: editMilestone,
   openCourse,
   importBackup: () => welcomeImportInput.click(),
-  settings: () => { openSettings(); markSettingsClean(); },
   addCourse: () => { courseWizard.open(); markCourseClean(); },
 };
 
-$('#add-btn').addEventListener('click', () => actions.addCourse());
+addDeadlineButton.addEventListener('click', addDeadline);
+$('#settings-btn').addEventListener('click', () => { openSettings(); markSettingsClean(); });
 
 // iOS Safari only applies :active (pressed styles) when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });

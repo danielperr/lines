@@ -24,8 +24,8 @@ Course
     └── notes?                plain text, ≤ 5000 chars (e.g. lecturer's instructions); left off when blank
 ```
 
-A done assignment is no longer a deadline or work left: it leaves Upcoming,
-the next milestone and Today's tasks, its leftover prep stops counting toward
+A done assignment is no longer a deadline or work left: it leaves the home screen,
+the next milestone and today's tasks, its leftover prep stops counting toward
 status, and the course view shows it crossed out. Editing it in the sheet
 keeps the mark; turning it into an exam drops it.
 
@@ -56,17 +56,21 @@ No semester grouping and no archiving for now.
 `planCourses(state, today).today` fills about one day of study hours
 (weekly hours ÷ 7) from released, unwatched lectures and in-window prep,
 earliest due first; on a tie lectures come before prep. Consecutive
-lectures with the same due date form one task ("Lectures 5–6").
+lectures with the same due date form one task. The home screen shows tasks on
+the course cards: "3h today" on a deadline, "3 to watch · 2 today" for lectures.
 
 ## Screens
 
-1. **Home = Today**: cross-course tasks for today, then the course list
-   (status, next milestone, countdown). The + button adds a course.
+1. **Home = Courses**: one card per course, nearest deadline first, with lecture
+   progress and +1 on top and its deadlines below (tap to edit, tick to finish).
+   With 3 or more deadlines the later ones fold into a drawer, but one that is
+   behind or has work today always shows. The "+ Deadline" button at the bottom
+   asks for the course; "+ Add course" follows the last card.
 2. **Course detail**: status, semester timeline (lectures + milestones + now),
    watched stepper, cancel/add lecture, milestones, edit schedule.
 3. **Milestone sheet**: kind, title, date, optional "Extra prep before this", notes.
    A milestone with notes shows a page icon and the notes' first line in the course
-   view, and the icon next to its title in Upcoming.
+   view, and the icon next to its title on the home screen.
 
 ## Migration from v1–v4
 

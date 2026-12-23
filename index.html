@@ -17,14 +17,19 @@
 </head>
 <body>
   <header class="app-header">
-    <h1>Today</h1>
+    <div class="app-header-row">
+      <h1>Courses</h1>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+      </button>
+    </div>
   </header>
 
   <main id="app" aria-live="polite"></main>
 
   <div id="toast" class="toast" role="status" hidden><span id="toast-text"></span><button id="toast-action" class="toast-action" type="button" hidden>Undo</button></div>
 
-  <button id="add-btn" class="fab" type="button" aria-label="Add course">+</button>
+  <button id="add-btn" class="fab" type="button" hidden>+ Deadline</button>
 
   <dialog id="course-detail" class="sheet">
     <div class="sheet-content">
@@ -50,13 +55,20 @@
         <p id="milestone-errors" class="errors" role="alert"></p>
       </div>
 
+      <fieldset id="milestone-course" class="plain" hidden>
+        <legend class="group-header">Which course?</legend>
+        <div class="course-chips">
+          <div id="milestone-course-chips"></div>
+          <button id="milestone-new-course" class="chip-new" type="button">+ New course</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="segmented" aria-label="Kind">
+        <label><input name="kind" type="radio" value="assignment" data-form-type="other"><span>Assignment</span></label>
+        <label><input name="kind" type="radio" value="exam" data-form-type="other"><span>Exam</span></label>
+      </fieldset>
+
       <div class="group">
-        <label>Kind
-          <select name="kind" data-form-type="other">
-            <option value="exam">Exam</option>
-            <option value="assignment">Assignment</option>
-          </select>
-        </label>
         <label>Title
           <input name="title" dir="auto" required maxlength="80" placeholder="Midterm, HW3" data-form-type="other">
         </label>

@@ -44,7 +44,6 @@ const APP_SHELL = [
   './src/course/snooze.js',
   './src/course/today.js',
   './src/home-model.js',
-  './src/home-stats.js',
   './src/home-view.js',
   './src/dates.js',
   './src/dom.js',

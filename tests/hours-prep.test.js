@@ -4,7 +4,6 @@ import { hoursPrep, toHoursPrep, validateMilestone } from '../src/course/milesto
 import { draftFromMilestone, milestoneFromDraft } from '../src/course/milestone-draft.js';
 import { parseState } from '../src/course/store.js';
 import { blankDraft, buildCourse, courseSummary } from '../src/course-wizard.js';
-import { todayRows } from '../src/home-model.js';
 
 const exam = (overrides = {}) => ({ id: 'mid', kind: 'exam', title: 'Midterm', date: '2026-12-20', prep: null, ...overrides });
 
@@ -79,15 +78,4 @@ test('the wizard amount is hours of prep', () => {
   const course = buildCourse(draft, () => 'id');
   assert.deepEqual(course.milestones[0].prep, hoursPrep(6, 0));
   assert.equal(courseSummary(draft, '2026-12-01').deadlines[0].detail, '6 hours of prep');
-});
-
-// ---- Today ----
-
-test('a prep task on Today names the milestone without repeating the hours', () => {
-  const [row] = todayRows([{
-    kind: 'prep', courseId: 'c', courseName: 'Algebra', milestoneId: 'mid', title: 'Midterm', units: 2, unit: 'hours', hours: 2, due: '2026-12-20',
-  }]);
-  assert.equal(row.title, 'Midterm prep');
-  assert.equal(row.detail, 'Algebra · 2h');
-  assert.equal(row.plusLabel, 'Mark one hour of Midterm prep done');
 });
